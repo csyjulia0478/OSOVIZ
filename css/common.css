@@ -96,6 +96,10 @@ header nav a[aria-current="page"] {
     text-decoration-thickness: 3px;
 }
 
+header nav a:hover {
+    color: var(--color-text-main);
+}
+
 *,
 *::before,
 *::after {
@@ -383,6 +387,10 @@ video {
     max-width: 100%;
 }
 
+#palette-help {
+    margin-top: var(--space-small);
+}
+
 #chart-statistics {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -455,7 +463,6 @@ video {
         grid-template-areas:
             "preview preview"
             "settings info";
-        gap: var(--space-large);
     }
 
     .generate-preview {
@@ -583,5 +590,9 @@ video {
 @media (min-width: 768px) {
     #start-input {
         width: auto;
+    }
+
+    #example-graph {
+        padding: var(--space-large);
     }
 }
