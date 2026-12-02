@@ -137,3 +137,23 @@
         </section>
 ```
 
+
+
+
+
+## 6. Chart Type Icons
+- Each chart type option on the Input page has an icon before its label.
+
+| Type | Value |
+| -- | -- |
+| Files | `chart-bar.svg`, `chart-line.svg`, `chart-pie.svg`, `chart-scatter.svg`, `chart-bubble.svg` |   
+| Size | 1.5 rem | 
+| Color | #111111 |
+| Stroke | 2px, round ends |
+| Alt Text | alt="" (empty) |
+
+- The icons are not told apart by color. Each chart type has its own shape.
+  - Scatter has small dots of the same size while Bubble has empty circles of different sizes.
+
+- The alt text is empty sinec the label text is right next to the icon. 
+- When the chart is selected, icon must turn into #005A8C, and the text uses the existing rule: 3px #005A8C border + ✓.
