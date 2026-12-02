@@ -83,7 +83,7 @@ Only use the values below.
 | Background | #FFFFFF |
 | Bottom Border | 1px solid #6B7480 |
 | Logo | #111111, bold |
-| Menu Links | #111111, underlined / Current menu: bold with 3px underline | 
+| Menu Links | #111111, underlined / Current menu: bold with 3px underline / Hover: #003F63 | 
 | Padding | 16px 32px |
 | Focus | outline: 3px solid #005A8C; outline-offset: 2px |
 
@@ -96,7 +96,7 @@ Only use the values below.
 | Hover (Mouse Over) | text #003F63, underlined |
 | Focus (Keyboard) | outline: 3px solid #005A8C; outline-offset: 2px |
 
-- Header menu links are the exception: it maintains underline and the text color #111111.
+- Header menu links are the exception: they are #111111 and underlined. On hover, they turn #003F63 like other links.
 
 
 ### Button

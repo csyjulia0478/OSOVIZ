@@ -96,10 +96,6 @@ header nav a[aria-current="page"] {
     text-decoration-thickness: 3px;
 }
 
-header nav a:hover {
-    color: var(--color-text-main);
-}
-
 *,
 *::before,
 *::after {
