@@ -30,7 +30,7 @@
 | Input Box with an Error | border 2px solid #8B1A2B + aria-invalid="true" |
 | Table Cell with an Error | text #8B1A2B, bold + inset 2px #8B1A2B border + `⊗` before the value |
 | Empty Table Cell | (empty) in italic #333333, so it never looks like real data |
-| Position | Message text: Directly below the related area(file input, table, or the Generate buttons) / Cell marker (⊗ + border): inside the cell itself. |
+| Position | Message text: Directly below the related area(file input, table, or the Chart Preview) / Cell marker (⊗ + border): inside the cell itself. |
 | Length | At most 6 lines. If more, summarize it as "... and N more" |
 
 - The error message does not take space when empty.
