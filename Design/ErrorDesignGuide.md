@@ -26,7 +26,7 @@
 | Type | Normal Mode | 
 | -- | -- |
 | Message Text | 0.875rem, line-height 1.6 |
-| Icon + label | Bold, before the message: `⊗ Error:`, `⚠ Warning:` |
+| Icon + label | Before the message: icon (`⊗` / `⚠`) + bold label (`Error:` / `Warning:`) |
 | Input Box with an Error | border 2px solid #8B1A2B + aria-invalid="true" |
 | Table Cell with an Error | text #8B1A2B, bold + inset 2px #8B1A2B border + `⊗` before the value |
 | Empty Table Cell | (empty) in italic #333333, so it never looks like real data |
@@ -37,6 +37,17 @@
 - When the user presses a button that is blocked by an error (ex. Next), focus moves to the error message so screen reader users hear it right aways.
 
 
+### 2-1. Where To Put Label and Icon
+
+| Part | Added in | Rule |
+| -- | -- | -- |
+| Icon (`⊗` / `⚠`) | CSS | Decoration only |
+| Label (`Error:` / `Warning:`) | JS | Added **once**, at the start of the message area |
+| Message text | JS | One short line per problem |
+
+- The label is real text, not CSS, so screen readers always read it and it is copied with the message.
+- Status messages have no icon and no label.
+
 
 ## 3. Message Rules
 1. **Say what happend, then how to fix it.** ex. `Row 3, "Sales" : "abc" is not a number. Enter a number or leave it empty. `
@@ -46,7 +57,7 @@
 
 3. **Plain words**: No developer terms such as module, undefined, or ECharts for better accessibility.
 
-4. **CSS adds `⊗ Error:` or `⚠ Warning:` once, at the start of the message area**: Do not type those things, and when there are several problems, write **one short line per problem below it.**
+4. **Write "Error:" or "Warning:" only once**, at the start of the message area. When there are several problems, write **one short line per problem below it** without repeating the label. (Where to put is on above, 2-1.)
 ex. `⊗ Error: Please fix these problems before continuing: / Row 3, "Sales": "abc" is not a number. / Row 5, "Cost": "-" is not a number.`
 
 5. If the problem is on other page, say where. ex. `Go Back to Data Input and ...`
@@ -62,7 +73,7 @@ ex. `⊗ Error: Please fix these problems before continuing: / Row 3, "Sales": "
 | File type is not CSV or EXCEL | Error | Choose a CSV or EXCEL file. (.csv, .xlsx, .xls). |
 | The sheet is empty | Error | The file has no data. Choose a file with at least two columns and one row. |
 | A value column has text | Error | Row 4, "Sales": "abc" is not a number. Fix the file or edit the table below. |
-| The file is too large | Error | The file is too large. Use a file under (size limit) or fewer rows. |
+| The file is too large | Error | The file is too large. Use a file under 10MB or fewer rows. |
 | The file cannot be read | Error | The file could not be opened. It may be damaged. Check it on your computer, save it, and upload it again. |
 | Upload succeeded | Status	| "sales.csv" loaded: 12 rows, 3 columns. |
 
