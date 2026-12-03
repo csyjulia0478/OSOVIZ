@@ -187,8 +187,8 @@ function renderDetails(details) {
 
   const lines = Array.isArray(details)
     ? details
-        .filter(detail => detail != null && String(detail).trim() !== "")
-        .map(String)
+      .filter(detail => detail != null && String(detail).trim() !== "")
+      .map(String)
     : [];
 
   ui.details.hidden = lines.length === 0;
@@ -426,7 +426,14 @@ function initGeneratePage() {
   }
 
   chart = echarts.getInstanceByDom(ui.chart) ?? echarts.init(ui.chart);
+  chart.on('legendselectchanged', ({ name, selected }) => {
+    if (selected[name]) return;
 
+    // 범례를 끈 뒤 남은 계열에 흐림 효과가 남지 않도록 강조를 해제한다.
+    queueMicrotask(() => {
+      chart.dispatchAction({ type: 'downplay' });
+    });
+  });
   bindHighContrastControls();
 
   ui.generateButton?.addEventListener("click", renderNow);
