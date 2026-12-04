@@ -13,7 +13,8 @@
  *   첫 열은 문자열, 나머지 열은 숫자, 빈 칸은 '' 로 저장한다.
  *
  * 붙여넣기: 입력칸 밖에서 Ctrl+V 하면 복사한 표(엑셀 등)로 전체를 바꾼다. 첫 행은 열 이름이 된다.
- * 파일 업로드: .csv .xlsx .xls (10MB 이하). 첫 시트만 읽고 첫 행은 열 이름이 된다.
+ *   파싱 오류가 있거나 헤더 아래 데이터가 없으면 안내만 하고 기존 표를 유지한다.
+ * 파일 업로드: .csv .xlsx .xls (10MB 이하). 첫 시트만 읽고 첫 행은 열 이름이 된다. (헤더만 있으면 기존 표 유지)
  *   파일 자체의 문제(빈 파일, 빈 시트, 큰 파일 등)는 file-upload-status / data-input-error 에 표시하고,
  *   불러온 값의 문제(숫자 아님, 빈 칸)는 표 아래에 표시한다.
  *
@@ -212,12 +213,16 @@ const cleanCell = (c) => {
 };
 
 // 2차원 배열을 표에 반영 (첫 행 = 열 이름), 반영 후 바로 검증. 붙여넣기/파일 업로드 공통
+// 데이터 행이 없거나 열이 부족하면 기존 표를 그대로 둔다.
 async function applyMatrix(matrix, sourceName, out = tableOut) {
   const rows = matrix
     .map((r) => r.map(cleanCell))
     .filter((r) => r.some((c) => !isEmpty(c)));
 
   if (!rows.length) return fail('The data is empty.', out);
+  if (rows.length < 2) {
+    return fail('No data rows were found below the header row. The current table was not changed.', out);
+  }
 
   const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
   if (width < 2) return fail('At least 2 columns are needed (a label column and a number column).', out);
@@ -244,6 +249,14 @@ async function parsePastedText(text) {
   const cfg = { skipEmptyLines: 'greedy' };
   if (clean.includes('\t')) cfg.delimiter = '\t';
   const res = Papa.parse(clean, cfg);
+  // 구분자를 못 찾는 경우(열 1개)는 아래 열 개수 검사에서 안내하므로 제외
+  const errors = res.errors.filter((e) => e.code !== 'UndetectableDelimiter');
+  if (errors.length) {
+    return fail([
+      'The pasted data could not be read correctly. The current table was not changed.',
+      ...errors.map((e) => (e.row === undefined ? e.message : `Row ${e.row + 1}: ${e.message}`))
+    ]);
+  }
   return applyMatrix(res.data, 'Pasted data');
 }
 
@@ -344,10 +357,13 @@ function bindEvents() {
 
   // 파일 선택
   if (el.file) {
+    // 같은 파일을 다시 골라도 change 가 일어나도록, 선택창을 열 때 비운다.
+    el.file.addEventListener('click', () => { el.file.value = ''; });
     el.file.addEventListener('change', async () => {
       const file = el.file.files[0];
-      if (file && confirmReplace()) await loadFile(file);
-      el.file.value = '';
+      if (!file) return;
+      if (confirmReplace()) await loadFile(file);
+      else el.file.value = '';
     });
   }
 
