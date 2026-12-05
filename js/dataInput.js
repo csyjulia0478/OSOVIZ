@@ -1,8 +1,8 @@
 /**
  * dataInput.js - 데이터 입력 표 (input.html)
  *
- * 기능: 행·열 추가/삭제, 열 이름 수정, 숫자 검증, 빈 칸 경고, state 저장
- * Tabulator 6.x 를 이 모듈보다 먼저 로드해야 한다.
+ * 기능: 행·열 추가/삭제, 열 이름 수정, 숫자 검증, 빈 칸 경고, state 저장, 복사 붙여넣기, 파일 업로드
+ * Tabulator 6.x, PapaParse, SheetJS(XLSX) 를 이 모듈보다 먼저 로드해야 한다.
  *
  * 사용:
  *   import { initDataInput } from './js/dataInput.js';
@@ -12,8 +12,15 @@
  *   data = { columns: ['Label', 'Sales'], rows: [['Jan', 120], ['Feb', '']] }
  *   첫 열은 문자열, 나머지 열은 숫자, 빈 칸은 '' 로 저장한다.
  *
+ * 붙여넣기: 입력칸 밖에서 Ctrl+V 하면 복사한 표(엑셀 등)로 전체를 바꾼다. 첫 행은 열 이름이 된다.
+ *   파싱 오류가 있거나 헤더 아래 데이터가 없으면 안내만 하고 기존 표를 유지한다.
+ * 파일 업로드: .csv .xlsx .xls (10MB 이하). 첫 시트만 읽고 첫 행은 열 이름이 된다. (헤더만 있으면 기존 표 유지)
+ *   파일 자체의 문제(빈 파일, 빈 시트, 큰 파일 등)는 file-upload-status / data-input-error 에 표시하고,
+ *   불러온 값의 문제(숫자 아님, 빈 칸)는 표 아래에 표시한다.
+ *
  * 마크업에 있어야 하는 id: data-input-help
- * (next-step 이 있으면 Next 클릭 시 저장). 행/열 버튼, 표, 안내/오류/경고 문구는
+ * (next-step 이 있으면 Next 클릭 시 저장, data-file 이 있으면 파일 업로드 연결).
+ * 행/열 버튼, 표, 안내/오류/경고 문구는
  * 마크업에 없으면 data-input-help 뒤에 JS 가 만든다. (오류/경고는 표 바로 아래에 함께 표시)
  *
  * 스타일용 클래스: cell-error, cell-empty, cell-placeholder
@@ -21,6 +28,7 @@
 import { getState, updateState } from './state.js';
 
 const MAX_LINES = 6;
+const MAX_FILE_MB = 10;
 
 let table = null;
 let colCounter = 0;
@@ -68,6 +76,23 @@ function render(node, lines) {
 const showStatus = (lines) => render(el.status, lines);
 const showError = (lines) => render(el.error, lines);
 const showWarning = (lines) => render(el.warning, lines);
+const showFileStatus = (lines) => render(el.fileStatus, lines);
+const showFileError = (lines) => render(el.fileError, lines);
+
+// 메시지를 표시할 위치: 표 아래 / 파일 업로드 영역
+const tableOut = { status: showStatus, error: showError };
+const fileOut = { status: showFileStatus, error: showFileError };
+
+// 모든 메시지 지움
+function clearMessages() {
+  [el.status, el.error, el.warning, el.fileStatus, el.fileError].forEach((n) => render(n, ''));
+}
+
+// 오류 출력 (안내 문구는 지움)
+function fail(message, out = tableOut) {
+  out.status('');
+  out.error(message);
+}
 
 /* ---------- 표 ---------- */
 
@@ -167,6 +192,113 @@ function saveData() {
   return true;
 }
 
+/* ---------- 붙여넣기 ---------- */
+
+// 덮어쓰기 확인 (표에 입력한 내용이 있을 때만)
+function confirmReplace() {
+  const fields = dataColumns().map((c) => c.getField());
+  const hasContent = table.getData().some((row) => fields.some((f) => !isEmpty(row[f])));
+  return !hasContent || window.confirm('Replace the current table with the new data?');
+}
+
+// 엑셀 날짜 칸 → 'YYYY-MM-DD'
+const formatDate = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// 칸 값 정리 (빈 값 '', 날짜 문자열, 숫자는 그대로, 나머지는 trim)
+const cleanCell = (c) => {
+  if (c === null || c === undefined) return '';
+  if (c instanceof Date) return Number.isNaN(c.getTime()) ? '' : formatDate(c);
+  return typeof c === 'number' ? c : String(c).trim();
+};
+
+// 2차원 배열을 표에 반영 (첫 행 = 열 이름), 반영 후 바로 검증. 붙여넣기/파일 업로드 공통
+// 데이터 행이 없거나 열이 부족하면 기존 표를 그대로 둔다.
+async function applyMatrix(matrix, sourceName, out = tableOut) {
+  const rows = matrix
+    .map((r) => r.map(cleanCell))
+    .filter((r) => r.some((c) => !isEmpty(c)));
+
+  if (!rows.length) return fail('The data is empty.', out);
+  if (rows.length < 2) {
+    return fail('No data rows were found below the header row. The current table was not changed.', out);
+  }
+
+  const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
+  if (width < 2) return fail('At least 2 columns are needed (a label column and a number column).', out);
+  rows.forEach((r) => { while (r.length < width) r.push(''); });
+
+  const headers = rows[0].map((h, i) => (isEmpty(h) ? defaultHeader(i) : String(h)));
+  await setTable(headers, rows.slice(1));
+
+  const result = check();
+  showError(result.errors);
+  showWarning(result.warnings);
+  out.status(
+    result.errors.length
+      ? `${sourceName} was loaded, but some values are not numbers. Please fix them in the table.`
+      : `${sourceName} was loaded. Check the table, then choose Next.`
+  );
+}
+
+// 복사한 텍스트 해석 (PapaParse, 엑셀 복사본은 탭 구분)
+async function parsePastedText(text) {
+  clearMessages();
+  if (isEmpty(text)) return fail('The pasted content is empty.');
+  const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  const cfg = { skipEmptyLines: 'greedy' };
+  if (clean.includes('\t')) cfg.delimiter = '\t';
+  const res = Papa.parse(clean, cfg);
+  // 구분자를 못 찾는 경우(열 1개)는 아래 열 개수 검사에서 안내하므로 제외
+  const errors = res.errors.filter((e) => e.code !== 'UndetectableDelimiter');
+  if (errors.length) {
+    return fail([
+      'The pasted data could not be read correctly. The current table was not changed.',
+      ...errors.map((e) => (e.row === undefined ? e.message : `Row ${e.row + 1}: ${e.message}`))
+    ]);
+  }
+  return applyMatrix(res.data, 'Pasted data');
+}
+
+/* ---------- 파일 업로드 ---------- */
+
+// CSV 글자 인코딩 판별 (UTF-8 이 아니면 한국어 엑셀의 EUC-KR 로 해석)
+function decodeCsv(buf) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('euc-kr').decode(buf);
+  }
+}
+
+// 파일 업로드 (SheetJS, 첫 시트만 / 첫 행 = 열 이름)
+// 막는 경우: 지원하지 않는 형식, 빈 파일, 10MB 초과, 빈 시트, 읽기 실패(손상/암호)
+// 숫자가 아닌 값은 막지 않고, 불러온 뒤 표 아래 오류로 알려서 직접 고치게 한다.
+async function loadFile(file) {
+  clearMessages();
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!['csv', 'xlsx', 'xls'].includes(ext)) return fail('Only .csv, .xlsx and .xls files are supported.', fileOut);
+  if (file.size === 0) return fail('The file is empty.', fileOut);
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    return fail(`The file is too large. The limit is ${MAX_FILE_MB} MB.`, fileOut);
+  }
+
+  showFileStatus('Loading the file…');
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = ext === 'csv'
+      ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true })
+      : XLSX.read(buf, { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const matrix = ws ? XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false }) : [];
+    if (!matrix.some((r) => r.some((c) => !isEmpty(c)))) return fail('The first sheet is empty.', fileOut);
+    return await applyMatrix(matrix, file.name, fileOut);
+  } catch (err) {
+    console.error('[dataInput] failed to read file', err);
+    return fail('The file could not be read. It may be damaged or password-protected.', fileOut);
+  }
+}
+
 /* ---------- 화면 연결 ---------- */
 
 // id 요소 조회, 없으면 생성
@@ -222,7 +354,28 @@ function bindEvents() {
     const col = cell.getColumn();
     if (/^c\d+$/.test(col.getField() || '')) lastCol = col;
   });
-  
+
+  // 파일 선택
+  if (el.file) {
+    // 같은 파일을 다시 골라도 change 가 일어나도록, 선택창을 열 때 비운다.
+    el.file.addEventListener('click', () => { el.file.value = ''; });
+    el.file.addEventListener('change', async () => {
+      const file = el.file.files[0];
+      if (!file) return;
+      if (confirmReplace()) await loadFile(file);
+      else el.file.value = '';
+    });
+  }
+
+  // 입력칸 밖에서 Ctrl+V 하면 복사한 표로 전체를 바꾼다.
+  document.addEventListener('paste', async (e) => {
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    const text = e.clipboardData.getData('text');
+    if (isEmpty(text)) return;
+    e.preventDefault();
+    if (confirmReplace()) await parsePastedText(text);
+  });
+
   if (el.next) {
     el.next.addEventListener('click', (e) => {
       if (saveData()) return;
@@ -237,16 +390,20 @@ function bindEvents() {
 
 // 시작 (표 생성, 저장된 데이터 복원)
 export async function initDataInput() {
-  if (typeof Tabulator === 'undefined') {
-    throw new Error('dataInput.js: load Tabulator before this module.');
+  if (typeof Tabulator === 'undefined' || typeof Papa === 'undefined' || typeof XLSX === 'undefined') {
+    throw new Error('dataInput.js: load Tabulator, PapaParse and SheetJS before this module.');
   }
   el.help = document.getElementById('data-input-help');
   el.next = document.getElementById('next-step');
+  el.file = document.getElementById('data-file');
   if (!el.help) {
     throw new Error('dataInput.js: required elements are missing in the page.');
   }
 
   buildControls();
+  // 파일 업로드 영역의 안내/오류 자리 (마크업에 없으면 표 아래에 표시)
+  el.fileStatus = document.getElementById('file-upload-status') || el.status;
+  el.fileError = document.getElementById('data-input-error') || el.error;
 
   table = new Tabulator(el.tableEl, {
     data: [],
