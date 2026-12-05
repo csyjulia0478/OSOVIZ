@@ -1,4 +1,4 @@
-// 팔레트 모듈 연결 전 테스트에 사용할 기본 색상
+
 const DEFAULT_COLORS = [
   '#5470C6', '#91CC75', '#FAC858',
   '#EE6666', '#73C0DE', '#3BA272',
@@ -185,7 +185,7 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   const selected = state.selectedColumns || {};
   const columnIndexes = columns.map((_, i) => i);
   const numericColumns = isPointChart
-    ? columnIndexes.filter(i => rows.some(row => toNumber(row[i]) !== null))
+    ? columnIndexes.slice(1).filter(i => rows.some(row => toNumber(row[i]) !== null))
     : [];
 
   if (isPointChart && numericColumns.length < 2) {
@@ -211,7 +211,7 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   let sizeColumn = null;
 
   if (isBubble && !selected.y?.length) {
-    const columnsAfterX = columnIndexes.filter(i => i > x);
+    const columnsAfterX = numericColumns.filter(i => i > x);
 
     if (columnsAfterX.length >= 2) {
       sizeColumn = columnsAfterX[columnsAfterX.length - 1];

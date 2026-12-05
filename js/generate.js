@@ -94,17 +94,11 @@ function hasChartData(state) {
   );
 }
 
-function createFallbackSummary(state) {
+function createFallbackSummary(state, option) {
   const chartName = CHART_LABELS[state.chartType] ?? "chart";
   const rowCount = state.data?.rows?.length ?? 0;
 
-  const selectedSeriesCount = state.selectedColumns?.y?.length;
-  const defaultSeriesCount = Math.max(
-    (state.data?.columns?.length ?? 1) - 1,
-    1
-  );
-
-  const seriesCount = selectedSeriesCount || defaultSeriesCount;
+  const seriesCount = option.series.length;
 
   return {
     short:
@@ -203,8 +197,8 @@ function renderDetails(details) {
   });
 }
 
-function renderSummary(summary, state) {
-  const fallback = createFallbackSummary(state);
+function renderSummary(summary, state, option) {
+  const fallback = createFallbackSummary(state, option);
 
   const short =
     typeof summary?.short === "string" && summary.short.trim()
@@ -227,15 +221,15 @@ function renderSummary(summary, state) {
   return short;
 }
 
-async function createSummary(state, summarizer) {
-  const fallback = createFallbackSummary(state);
+async function createSummary(state, summarizer, option) {
+  const fallback = createFallbackSummary(state, option);
 
   if (!summarizer) {
     return fallback;
   }
 
   try {
-    const result = await summarizer(state);
+    const result = await summarizer(state, option);
 
     if (!result || typeof result !== "object") {
       return fallback;
@@ -293,11 +287,11 @@ async function renderChart(requestVersion) {
         ? buildChartOption(state, colors)
         : buildChartOption(state);
 
-    const summary = await createSummary(state, summarizer);
+    const summary = await createSummary(state, summarizer, option);
 
     if (requestVersion !== renderVersion) return;
 
-    const shortSummary = renderSummary(summary, state);
+    const shortSummary = renderSummary(summary, state, option);
     const chartName = CHART_LABELS[state.chartType] ?? "chart";
 
     /*
