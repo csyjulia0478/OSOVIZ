@@ -16,8 +16,12 @@ function getColumnIndex(column, columns) {
   return typeof column === "number" ? column : columns.indexOf(column);
 }
 
+// 1 이상은 소수 한 자리, 1 미만은 유효숫자 세 자리 (0.01, 0.04가 0으로 보이지 않게)
 function format(value) {
-  return value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const option = Math.abs(value) >= 1 || value === 0
+    ? { maximumFractionDigits: 1 }
+    : { maximumSignificantDigits: 3 };
+  return value.toLocaleString("en-US", option);
 }
 
 // 차트에 그려지는 X 열과 값 열 번호
@@ -34,11 +38,13 @@ function getChartColumns(state) {
 }
 
 // 값 열 하나의 항목 목록: [{ label, value }]
+// 산점도·버블은 X도 숫자인 행만 포함 (chartBuilder.js와 같이 차트에 그려지는 점만)
 function getItems(state, x, y) {
   const isPointChart = state.chartType === "scatter" || state.chartType === "bubble";
   const xName = state.data.columns[x];
 
   return state.data.rows
+    .filter(row => !isPointChart || toNumber(row[x]) !== null)
     .map(row => ({
       label: isPointChart ? `${xName} ${row[x]}` : String(row[x] ?? ""),
       value: toNumber(row[y])
