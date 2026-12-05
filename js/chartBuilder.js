@@ -184,9 +184,14 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
 
   const selected = state.selectedColumns || {};
   const columnIndexes = columns.map((_, i) => i);
-  const numericColumns = isPointChart
-    ? columnIndexes.slice(1).filter(i => rows.some(row => toNumber(row[i]) !== null))
+  const allNumericColumns = isPointChart
+    ? columnIndexes.filter(i => rows.some(row => toNumber(row[i]) !== null))
     : [];
+
+  const numericColumnsAfterFirst = allNumericColumns.filter(i => i > 0);
+  const numericColumns = numericColumnsAfterFirst.length >= 2
+    ? numericColumnsAfterFirst
+    : allNumericColumns;
 
   if (isPointChart && numericColumns.length < 2) {
     throw new Error('Scatter and bubble charts need two numeric columns for X and Y.');
