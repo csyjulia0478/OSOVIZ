@@ -125,9 +125,11 @@ function colDef(field, title, isValueCol) {
 // 전체 열 구성 (체크박스 + 행 번호 + 데이터 열)
 function buildColumns(headers) {
   return [
-    { formatter: 'rowSelection', titleFormatter: 'rowSelection', hozAlign: 'center',
+    {
+      formatter: 'rowSelection', titleFormatter: 'rowSelection', hozAlign: 'center',
       headerSort: false, width: 44, resizable: false,
-      cellClick: (e, cell) => cell.getRow().toggleSelect() },
+      cellClick: (e, cell) => cell.getRow().toggleSelect()
+    },
     { title: '#', formatter: 'rownum', hozAlign: 'center', headerSort: false, width: 50, resizable: false },
     ...headers.map((h, i) => colDef('c' + i, h, i > 0))
   ];
@@ -384,6 +386,17 @@ function bindEvents() {
       el.error.focus();
     });
   }
+
+  const chartTypeInputs = document.querySelectorAll('input[name="chart-type"]');
+  const savedChartType = getState().chartType;
+
+  chartTypeInputs.forEach(input => {
+    input.checked = input.value === savedChartType;
+
+    input.addEventListener('change', () => {
+      updateState({ chartType: input.value });
+    });
+  });
 }
 
 /* ---------- 시작 ---------- */

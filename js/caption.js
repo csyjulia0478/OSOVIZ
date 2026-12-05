@@ -76,16 +76,35 @@ function describe(stats, seriesName) {
 
 // 반환값: { short: 요약 문장, details: [], stats: { maximum, minimum, difference, average } }
 // 값 열이 여러 개면 열마다 한 문장, stats는 전체 값 기준 (계열 이름 포함)
-export function summarize(state) {
-  const { columns } = state.data;
-  const { x, ys } = getChartColumns(state);
-  const multiple = ys.length > 1;
+export function summarize(state, option) {
+  const isPointChart = state.chartType === "scatter" || state.chartType === "bubble";
+  let series;
 
-  const series = ys
-    .map(y => ({ name: columns[y], items: getItems(state, x, y) }))
-    .filter(s => s.items.length > 0);
+  if (isPointChart && option) {
+    series = option.series.map(chartSeries => {
+      const xName = chartSeries.dimensions[0];
 
+      const items = chartSeries.data.map(point => ({
+        label: `${xName} ${point.value[0]}`,
+        value: point.value[1]
+      }));
+
+      return { name: chartSeries.name, items };
+    });
+  } else {
+    const { columns } = state.data;
+    const { x, ys } = getChartColumns(state);
+
+    series = ys.map(y => ({
+      name: columns[y],
+      items: getItems(state, x, y)
+    }));
+  }
+
+  series = series.filter(s => s.items.length > 0);
   if (series.length === 0) return null;
+
+  const multiple = series.length > 1;
 
   const short = series
     .map(s => describe(getStats(s.items), multiple ? s.name : ""))
