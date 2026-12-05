@@ -183,9 +183,20 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   const isPointChart = type === 'scatter' || isBubble;
 
   const selected = state.selectedColumns || {};
-  const x = selected.x == null ? 0 : getColumnIndex(selected.x, columns);
+  const columnIndexes = columns.map((_, i) => i);
+  const numericColumns = isPointChart
+    ? columnIndexes.filter(i => rows.some(row => toNumber(row[i]) !== null))
+    : [];
 
-  const remainingColumns = columns.map((_, i) => i).filter(i => i !== x);
+  if (isPointChart && numericColumns.length < 2) {
+    throw new Error('Scatter and bubble charts need two numeric columns for X and Y.');
+  }
+
+  const defaultX = isPointChart ? numericColumns[0] : 0;
+  const x = selected.x == null ? defaultX : getColumnIndex(selected.x, columns);
+
+  const candidates = isPointChart ? numericColumns : columnIndexes;
+  const remainingColumns = candidates.filter(i => i !== x);
   let ys = selected.y?.length
     ? selected.y.map(column => getColumnIndex(column, columns))
     : remainingColumns;
@@ -197,7 +208,16 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   ) {
     throw new Error('Choose an X column and a different value column.');
   }
+  let sizeColumn = null;
 
+  if (isBubble && !selected.y?.length) {
+    const columnsAfterX = columnIndexes.filter(i => i > x);
+
+    if (columnsAfterX.length >= 2) {
+      sizeColumn = columnsAfterX[columnsAfterX.length - 1];
+      ys = remainingColumns.filter(i => i !== sizeColumn);
+    }
+  }
   if (isPie) {
     if (selected.y?.length > 1) {
       throw new Error('Choose one value column for a pie chart.');
@@ -212,8 +232,49 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
     color: colors,
     backgroundColor: WHITE,
     textStyle,
-    tooltip: { trigger: 'item', renderMode: 'richText' },
-    legend: { type: 'scroll', textStyle },
+    tooltip: {
+      trigger: 'item',
+      renderMode: 'richText',
+      formatter: item => {
+        const lines = [item.seriesName];
+        if (item.name) lines.push(item.name);
+
+        if (Array.isArray(item.value)) {
+          item.value.forEach((value, i) => {
+            lines.push(`${item.dimensionNames[i]}: ${value}`);
+          });
+        } else {
+          lines.push(String(item.value));
+        }
+
+        return lines.join('\n');
+      },
+      backgroundColor: WHITE,
+      borderColor: highContrast ? INK : '#595959',
+      borderWidth: highContrast ? 2 : 1,
+      borderRadius: 8,
+      padding: highContrast ? 12 : 8,
+      textStyle: {
+        color: INK,
+        fontSize: highContrast ? 16 : 14,
+        fontWeight: highContrast ? 'bold' : 'normal'
+      }
+    },
+    legend: {
+      type: 'scroll',
+      selectedMode: 'multiple',
+      inactiveColor: '#6B7480',
+      inactiveBorderColor: '#6B7480',
+      inactiveBorderWidth: highContrast ? 2 : 0,
+      itemStyle: {
+        borderColor: INK,
+        borderWidth: highContrast ? 2 : 0
+      },
+      textStyle: {
+        color: highContrast ? INK : '#333333',
+        fontSize: highContrast ? 16 : 14
+      }
+    },
     series: []
   };
 
@@ -273,7 +334,6 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
 
     const points = [];
     let largestBubble = 0;
-    let hasData = false;
 
     ys.forEach((y, index) => {
       const color = colors[index % colors.length];
@@ -294,32 +354,46 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
           const yValue = toNumber(row[y]);
           if (xValue === null || yValue === null) continue;
 
-          if (isBubble && yValue < 0) {
-            throw new Error('Choose non-negative Y values for bubble sizes.');
+          const size = isBubble ? toNumber(row[sizeColumn ?? y]) : null;
+          if (isBubble && size === null) continue;
+
+          if (isBubble && size < 0) {
+            throw new Error('Bubble sizes must be non-negative.');
           }
 
           const point = { value: [xValue, yValue] };
+          if (sizeColumn !== null) point.value.push(size);
+
+          if (x !== 0 && !numericColumns.includes(0)) {
+            point.name = String(row[0] ?? '');
+          }
+
           series.data.push(point);
           points.push(point);
-          largestBubble = Math.max(largestBubble, yValue);
+          if (isBubble) largestBubble = Math.max(largestBubble, size);
         }
 
-        series.encode = { x: 0, y: 1, tooltip: [0, 1] };
+        series.dimensions = [columns[x], columns[y]];
+        if (sizeColumn !== null) series.dimensions.push(columns[sizeColumn]);
+
+        series.encode = {
+          x: 0,
+          y: 1,
+          tooltip: series.dimensions.map((_, i) => i)
+        };
         series.label = { ...label, formatter: p => String(p.value[1]) };
 
         if (isBubble) {
           series.symbol = 'circle';
-          series.symbolSize = pair =>
-            24 + 30 * Math.sqrt(pair[1] / (largestBubble || 1));
+          series.symbolSize = values =>
+            24 + 30 * Math.sqrt((values[2] ?? values[1]) / (largestBubble || 1));
         } else {
           series.symbol = highContrast ? MARKERS[index % 6] : 'circle';
           series.symbolSize = highContrast ? 14 : 9;
         }
 
-        if (series.data.length) hasData = true;
       } else {
         series.data = rows.map(row => toNumber(row[y]));
-        if (series.data.some(value => value !== null)) hasData = true;
 
         if (isLine) {
           series.showAllSymbol = true;
@@ -334,16 +408,44 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
         }
       }
 
-      option.series.push(series);
+      if (series.data.some(value => value !== null)) {
+        option.series.push(series);
+      }
     });
 
-    if (!hasData) {
+    if (!option.series.length) {
+      if (sizeColumn !== null) {
+        throw new Error('A bubble chart needs one row with numeric X, Y and size values.');
+      }
+
       throw new Error(isPointChart
         ? 'Select numeric X and Y columns with at least one complete pair.'
         : 'The selected value columns contain no numeric data.');
     }
-
     if (isPointChart && highContrast) limitPointLabels(points);
+  }
+
+  const opacity = highContrast ? 0.4 : 0.35;
+
+  for (const series of option.series) {
+    series.legendHoverLink = window.matchMedia('(hover: hover)').matches;
+    series.emphasis = {
+      focus: isPie ? 'self' : 'series',
+      itemStyle: {
+        borderColor: INK,
+        borderWidth: highContrast ? 5 : 2
+      },
+      label: {
+        show: highContrast,
+        fontSize: 18
+      }
+    };
+
+    series.blur = {
+      itemStyle: { opacity },
+      lineStyle: { opacity },
+      label: { opacity }
+    };
   }
 
   const cueCount = isPie ? option.series[0].data.length : option.series.length;
