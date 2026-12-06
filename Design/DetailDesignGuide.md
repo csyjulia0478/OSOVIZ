@@ -137,3 +137,57 @@
         </section>
 ```
 
+
+
+
+
+## 6. Chart Type Icons
+- Each chart type option on the Input page has an icon before its label.
+
+| Type | Value | Selected Value |
+| -- | -- | -- |
+| Files | `chart-bar.svg`, `chart-line.svg`, `chart-pie.svg`, `chart-scatter.svg`, `chart-bubble.svg` | Same | 
+| Size | 1.5rem | Same |
+| Color | #111111 | #005A8C (same as the border and check) |
+| Stroke | 2px, round ends | Same |
+
+- The icons are not told apart by color. Each chart type has its own shape.
+  - Scatter has small dots of the same size while Bubble has empty circles of different sizes.
+- The alt text is empty since the label text is right next to the icon.
+- The selected state is still shown by the 3px border + ✓. The blue icon is an extra cue, not the only one
+
+
+### 6-1. Implementation (by CSS Mask)
+- Each icon is a one-color SVG file. (#111111) CSS uses the file only as a shape(mask), and `background-color` fills the shape.
+- Icon's color is set by CSS: #111111 default and #005A8C selected, using CSS mask.
+- The mask is shown only when the page is opened through a server (Live Server, GitHub Pages).
+
+
+Below is Example for Bar Chart.
+
+```html
+<label>
+    <input type="radio" name="chart-type" value="bar">
+    <span class="chart-icon chart-icon-bar" aria-hidden="true"></span>
+    Bar
+</label>
+```
+
+```css
+.chart-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    background-color: var(--color-text-main);   /* #111111 */
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+}
+
+#chart-type-options > label:has(input:checked) .chart-icon {
+    background-color: var(--color-primary);     /* #005A8C */
+}
+
+.chart-icon-bar {
+    mask-image: url("../img/icons/chart-bar.svg");
+}
+```

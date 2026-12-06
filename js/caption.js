@@ -1,6 +1,7 @@
 // 차트 요약 캡션 (FR-10): 최대·최소·차이·평균, "더 자세히" 차트별 상세 문장 (FR-11)
-// generate.js가 자동으로 불러와 summarize(state) 호출
-// 요약 대상 열과 행은 chartBuilder.js와 동일 (차트에 그려지는 값만)
+// generate.js가 자동으로 불러와 summarize(state, option) 호출
+// option: chartBuilder.js가 만든 ECharts 옵션. 열 선택 규칙을 따로 흉내 내지 않고,
+//         실제로 그려진 계열·항목·점에서 값을 읽어 차트와 캡션이 항상 같게 함
 
 import { max, min, mean, median, sum, sampleCorrelation } from "https://cdn.jsdelivr.net/npm/simple-statistics@7.8.3/+esm";
 
@@ -9,18 +10,6 @@ const MAX_TIED = 3;      // 최대·최소가 여러 개일 때 나열할 최대
 const MAX_DECIMALS = 20; // 표시할 최대 소수 자릿수 (toLocaleString 한도)
 const PRECISION = 15;    // 같은 값으로 보는 유효숫자 자릿수 (엑셀과 같음, 계산 오차 제거용)
 const NO_LABEL = "no label";
-
-// 빈칸·문자는 null (chartBuilder.js와 동일 규칙)
-function toNumber(value) {
-  if (typeof value === "string" && value.trim() !== "") {
-    value = Number(value);
-  }
-  return Number.isFinite(value) ? value : null;
-}
-
-function getColumnIndex(column, columns) {
-  return typeof column === "number" ? column : columns.indexOf(column);
-}
 
 // 소수 자릿수 (계산 오차 제거 후): 1.04 → 2, 12 → 0, 0.0000001 → 7
 function decimalsOf(value) {
@@ -58,46 +47,64 @@ function formatShare(percent) {
 
 // 입력 데이터의 소수 자릿수에 맞춘 표시 함수 묶음
 // 1.04와 1.0이 둘 다 1로 보이지 않고, 0.1 + 0.2 - 0.3 같은 계산 오차는 0으로 정리됨
-function makeFormatter(yValues, xValues) {
+function makeFormatter(yValues, xValues, sizeValues) {
   const digitsOf = values => Math.min(MAX_DECIMALS, Math.max(0, ...values.map(decimalsOf)));
   const yDigits = digitsOf(yValues);
   const xDigits = digitsOf(xValues);
+  const sizeDigits = digitsOf(sizeValues);
   return {
     value: v => formatNumber(v, yDigits),                 // 입력값, 합계, 차이
     stat: v => formatNumber(v, Math.max(yDigits + 1, 1)), // 평균, 중앙값
     x: v => formatNumber(v, xDigits),
+    size: v => formatNumber(v, sizeDigits),
     percent: formatPercent,
     share: formatShare
   };
 }
 
-// 차트에 그려지는 X 열과 값 열 번호
-function getChartColumns(state) {
-  const { columns } = state.data;
-  const selected = state.selectedColumns || {};
-  const x = selected.x == null ? 0 : getColumnIndex(selected.x, columns);
-  let ys = selected.y?.length
-    ? selected.y.map(column => getColumnIndex(column, columns))
-    : columns.map((_, i) => i).filter(i => i !== x);
+// 그려진 차트(option)에서 계열 목록 읽기
+// 반환: [{ name, items: [{ label, value, xValue, size, name, index }] }]
+// index: 축 위의 위치 (선 차트에서 이웃한 칸인지 확인용, 빈칸은 null로 자리만 남아 있음)
+function readSeries(option, isPointChart) {
+  const series = option.series ?? [];
 
-  if (state.chartType === "pie") ys = ys.slice(0, 1);
-  return { x, ys };
-}
+  if (series[0]?.type === "pie") {
+    const pie = series[0];
+    return [{
+      name: pie.name,
+      items: pie.data.map((slice, index) => ({
+        label: String(slice.name ?? "").trim() || NO_LABEL,
+        value: slice.value,
+        index
+      }))
+    }];
+  }
 
-// 값 열 하나의 항목 목록: [{ label, value, xValue, index }]
-// index: 원본 표의 행 번호 (선 차트에서 이웃한 행인지 확인용)
-// 산점도·버블은 X도 숫자인 행만 포함, 라벨은 표시 형식이 정해진 뒤 붙임 (summarize)
-function getItems(state, x, y) {
-  const isPointChart = state.chartType === "scatter" || state.chartType === "bubble";
+  if (isPointChart) {
+    return series.map(s => ({
+      name: s.name,
+      items: s.data.map((point, index) => ({
+        label: "",                                // 표시 형식이 정해진 뒤 붙임 (summarize)
+        name: String(point.name ?? "").trim(),    // 첫 열의 이름 (예: S01), 없으면 ""
+        xValue: point.value[0],
+        value: point.value[1],
+        size: point.value[2] ?? null,             // 버블 크기 열이 따로 있을 때만
+        index
+      }))
+    }));
+  }
 
-  return state.data.rows
-    .map((row, index) => ({
-      label: isPointChart ? "" : String(row[x] ?? "").trim() || NO_LABEL,
-      value: toNumber(row[y]),
-      xValue: isPointChart ? toNumber(row[x]) : null,
-      index
-    }))
-    .filter(item => item.value !== null && (!isPointChart || item.xValue !== null));
+  const labels = option.xAxis?.data ?? [];
+  return series.map(s => ({
+    name: s.name,
+    items: s.data
+      .map((value, index) => ({
+        label: String(labels[index] ?? "").trim() || NO_LABEL,
+        value,
+        index
+      }))
+      .filter(item => item.value !== null)
+  }));
 }
 
 // 값이 같은 항목들의 이름 (중복 제거, 최대 MAX_TIED개, 나머지는 개수)
@@ -194,11 +201,18 @@ function describeShares(items, fmt) {
 }
 
 // 막대·선: 항목별 값 / 산점도·버블: x, y 좌표
-function describeValues(items, fmt, isPointChart, xName, yName) {
-  return isPointChart
-    ? listItems(`Values (x = ${xName}, y = ${yName})`, items,
-        item => `x ${fmt.x(item.xValue)}, y ${fmt.value(item.value)}`)
-    : listItems("Values", items, item => `${item.label} = ${fmt.value(item.value)}`);
+function describeValues(items, fmt, isPointChart, xName, yName, sizeName) {
+  if (!isPointChart) {
+    return listItems("Values", items, item => `${item.label} = ${fmt.value(item.value)}`);
+  }
+  const title = sizeName
+    ? `Values (x = ${xName}, y = ${yName}, size = ${sizeName})`
+    : `Values (x = ${xName}, y = ${yName})`;
+  return listItems(title, items, item => {
+    const name = item.name ? `${item.name}: ` : "";
+    const size = sizeName ? `, size ${fmt.size(item.size)}` : "";
+    return `${name}x ${fmt.x(item.xValue)}, y ${fmt.value(item.value)}${size}`;
+  });
 }
 
 // 항목을 MAX_LISTED개까지 나열, 나머지는 개수만
@@ -251,8 +265,8 @@ function describeChange(items, fmt) {
   return sentence + ".";
 }
 
-// 산점도·버블: 점 개수, X 범위, 두 값의 관계
-function describePoints(items, fmt, xName, yName) {
+// 산점도·버블: 점 개수, X 범위, 두 값의 관계, (버블) 크기 범위
+function describePoints(items, fmt, xName, yName, sizeName) {
   const xs = items.map(item => item.xValue);
   const ys = items.map(item => item.value);
   const lines = [
@@ -266,20 +280,26 @@ function describePoints(items, fmt, xName, yName) {
   if (Number.isFinite(r)) {
     lines.push(`${xName} and ${yName} have ${describeRelationship(r)} (r = ${r.toFixed(2)}).`);
   }
+  if (sizeName) {
+    const sizes = items.map(item => item.size);
+    lines.push(`Bubble size shows ${sizeName}, from ${fmt.size(min(sizes))} to ${fmt.size(max(sizes))}.`);
+  }
   return lines;
 }
 
 // "더 자세히" 상세 문장 목록
-// emptyNames: 숫자가 하나도 없는 값 열 (차트 범례에는 있지만 그려진 값이 없음)
-function getDetails(state, series, xName, multiple, fmt, emptyNames) {
-  const type = state.chartType;
+function getDetails(type, series, xName, sizeName, fmt) {
   const isPointChart = type === "scatter" || type === "bubble";
+  const multiple = series.length > 1;
   const lines = [];
 
   series.forEach(s => {
     const prefix = multiple ? `${s.name}: ` : "";
     const seriesLines = isPointChart
-      ? [...describePoints(s.items, fmt, xName, s.name), describeValues(s.items, fmt, true, xName, s.name)]
+      ? [
+          ...describePoints(s.items, fmt, xName, s.name, sizeName),
+          describeValues(s.items, fmt, true, xName, s.name, sizeName)
+        ]
       : [
           describeDistribution(s.items, fmt),
           type === "bar" ? describeRanking(s.items, fmt) : null,
@@ -300,53 +320,54 @@ function getDetails(state, series, xName, multiple, fmt, emptyNames) {
     lines.push(`Highest total: ${names} (${fmt.value(highest)}).`);
   }
 
-  if (emptyNames.length > 0) {
-    lines.push(`No numeric values in: ${emptyNames.join(", ")}.`);
-  }
-
   return lines;
 }
 
 // 반환값: { short: 요약 문장, details: [상세 문장], stats: { maximum, minimum, difference, average } }
 // 값 열이 여러 개면 열마다 한 문장, stats는 전체 값 기준 (계열 이름 포함)
-export function summarize(state) {
-  const { columns } = state.data;
-  const { x, ys } = getChartColumns(state);
-  const multiple = ys.length > 1;
-  const isPointChart = state.chartType === "scatter" || state.chartType === "bubble";
+// option이 없거나 그려진 값이 없으면 null (generate.js가 기본 문장 사용)
+export function summarize(state, option) {
+  if (!option) return null;
 
-  const allSeries = ys.map(y => ({ name: columns[y], items: getItems(state, x, y) }));
-  const series = allSeries.filter(s => s.items.length > 0);
-  const emptyNames = allSeries.filter(s => s.items.length === 0).map(s => s.name);
-
+  const type = state.chartType;
+  const isPointChart = type === "scatter" || type === "bubble";
+  const series = readSeries(option, isPointChart).filter(s => s.items.length > 0);
   if (series.length === 0) return null;
 
-  const allValues = series.flatMap(s => s.items.map(item => item.value));
-  const allXValues = isPointChart ? series.flatMap(s => s.items.map(item => item.xValue)) : [];
-  const fmt = makeFormatter(allValues, allXValues);
+  // 산점도·버블 축 이름: dimensions = [X 열, Y 열, (크기 열)]
+  const dimensions = isPointChart ? option.series[0].dimensions ?? [] : [];
+  const xName = isPointChart ? dimensions[0] : "";
+  const sizeName = dimensions[2] ?? "";
+  const multiple = series.length > 1;
 
-  // 산점도·버블 라벨: 정리된 X값으로 (입력 " 7 ", "1e3"이 그대로 나오지 않게)
+  const allItems = series.flatMap(s => s.items);
+  const fmt = makeFormatter(
+    allItems.map(item => item.value),
+    isPointChart ? allItems.map(item => item.xValue) : [],
+    sizeName ? allItems.map(item => item.size) : []
+  );
+
+  // 산점도·버블 라벨: 점 이름(예: S01)이 있으면 그것, 없으면 정리된 X값
   if (isPointChart) {
-    series.forEach(s => s.items.forEach(item => {
-      item.label = `${columns[x]} ${fmt.x(item.xValue)}`;
-    }));
+    allItems.forEach(item => {
+      item.label = item.name || `${xName} ${fmt.x(item.xValue)}`;
+    });
   }
 
   const short = series
     .map(s => describe(getStats(s.items), multiple ? s.name : "", fmt))
     .join(" ");
 
-  const allItems = series.flatMap(s =>
+  const overall = getStats(series.flatMap(s =>
     s.items.map(item => ({
       label: multiple ? `${item.label} in ${s.name}` : item.label,
       value: item.value
     }))
-  );
-  const overall = getStats(allItems);
+  ));
 
   return {
     short,
-    details: getDetails(state, series, columns[x], multiple, fmt, emptyNames),
+    details: getDetails(type, series, xName, sizeName, fmt),
     stats: {
       maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
       minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,

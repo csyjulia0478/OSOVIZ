@@ -1,22 +1,4 @@
-/**
- * 공통 state를 받아 ECharts 옵션을 반환합니다.
- * 현재는 막대 차트 옵션의 기본 구조만 작성한 상태입니다.
- * 로컬 테스트 페이지에서 샘플 데이터로 렌더링을 확인했습니다. -> 혹시 필요하시면 테스트 페이지도 올려둘게요!
- * 실제 입력 데이터 연결 및 나머지 차트는 추후 구현할 예정입니다. 
- * 
- * <실제 생성 화면 연결 시 필요한 작업>
- * 
- * 1. generate.html에서 ECharts를 로드 (generate.html의 </head> 보다 윗 부분에 아래 코드 추가가 필요합니다)
- * <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
- * 
- * 2. generate.html의 chart-preview 부분에 차트 높이/너비 지정 필요! 특히 높이
- * 
- * 3. 나중에 generate.js 코드가 만들어지면 generate.html의 </body> 보다 윗 부분에 아래 코드로 js 연결해줍니다
- * <script type="module" src="./generate.js"></script>
- * 
- * 4. generate.js에서 이 함수의 반환값을 chart.setOption()에 전달합니다.
- */
-// 팔레트 모듈 연결 전 테스트에 사용할 기본 색상
+
 const DEFAULT_COLORS = [
   '#5470C6', '#91CC75', '#FAC858',
   '#EE6666', '#73C0DE', '#3BA272',
@@ -201,9 +183,25 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   const isPointChart = type === 'scatter' || isBubble;
 
   const selected = state.selectedColumns || {};
-  const x = selected.x == null ? 0 : getColumnIndex(selected.x, columns);
+  const columnIndexes = columns.map((_, i) => i);
+  const allNumericColumns = isPointChart
+    ? columnIndexes.filter(i => rows.some(row => toNumber(row[i]) !== null))
+    : [];
 
-  const remainingColumns = columns.map((_, i) => i).filter(i => i !== x);
+  const numericColumnsAfterFirst = allNumericColumns.filter(i => i > 0);
+  const numericColumns = numericColumnsAfterFirst.length >= 2
+    ? numericColumnsAfterFirst
+    : allNumericColumns;
+
+  if (isPointChart && numericColumns.length < 2) {
+    throw new Error('Scatter and bubble charts need two numeric columns for X and Y.');
+  }
+
+  const defaultX = isPointChart ? numericColumns[0] : 0;
+  const x = selected.x == null ? defaultX : getColumnIndex(selected.x, columns);
+
+  const candidates = isPointChart ? numericColumns : columnIndexes;
+  const remainingColumns = candidates.filter(i => i !== x);
   let ys = selected.y?.length
     ? selected.y.map(column => getColumnIndex(column, columns))
     : remainingColumns;
@@ -215,7 +213,16 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
   ) {
     throw new Error('Choose an X column and a different value column.');
   }
+  let sizeColumn = null;
 
+  if (isBubble && !selected.y?.length) {
+    const columnsAfterX = numericColumns.filter(i => i > x);
+
+    if (columnsAfterX.length >= 2) {
+      sizeColumn = columnsAfterX[columnsAfterX.length - 1];
+      ys = remainingColumns.filter(i => i !== sizeColumn);
+    }
+  }
   if (isPie) {
     if (selected.y?.length > 1) {
       throw new Error('Choose one value column for a pie chart.');
@@ -230,8 +237,49 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
     color: colors,
     backgroundColor: WHITE,
     textStyle,
-    tooltip: { trigger: 'item', renderMode: 'richText' },
-    legend: { type: 'scroll', textStyle },
+    tooltip: {
+      trigger: 'item',
+      renderMode: 'richText',
+      formatter: item => {
+        const lines = [item.seriesName];
+        if (item.name) lines.push(item.name);
+
+        if (Array.isArray(item.value)) {
+          item.value.forEach((value, i) => {
+            lines.push(`${item.dimensionNames[i]}: ${value}`);
+          });
+        } else {
+          lines.push(String(item.value));
+        }
+
+        return lines.join('\n');
+      },
+      backgroundColor: WHITE,
+      borderColor: highContrast ? INK : '#595959',
+      borderWidth: highContrast ? 2 : 1,
+      borderRadius: 8,
+      padding: highContrast ? 12 : 8,
+      textStyle: {
+        color: INK,
+        fontSize: highContrast ? 16 : 14,
+        fontWeight: highContrast ? 'bold' : 'normal'
+      }
+    },
+    legend: {
+      type: 'scroll',
+      selectedMode: 'multiple',
+      inactiveColor: '#6B7480',
+      inactiveBorderColor: '#6B7480',
+      inactiveBorderWidth: highContrast ? 2 : 0,
+      itemStyle: {
+        borderColor: INK,
+        borderWidth: highContrast ? 2 : 0
+      },
+      textStyle: {
+        color: highContrast ? INK : '#333333',
+        fontSize: highContrast ? 16 : 14
+      }
+    },
     series: []
   };
 
@@ -291,7 +339,6 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
 
     const points = [];
     let largestBubble = 0;
-    let hasData = false;
 
     ys.forEach((y, index) => {
       const color = colors[index % colors.length];
@@ -312,32 +359,46 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
           const yValue = toNumber(row[y]);
           if (xValue === null || yValue === null) continue;
 
-          if (isBubble && yValue < 0) {
-            throw new Error('Choose non-negative Y values for bubble sizes.');
+          const size = isBubble ? toNumber(row[sizeColumn ?? y]) : null;
+          if (isBubble && size === null) continue;
+
+          if (isBubble && size < 0) {
+            throw new Error('Bubble sizes must be non-negative.');
           }
 
           const point = { value: [xValue, yValue] };
+          if (sizeColumn !== null) point.value.push(size);
+
+          if (x !== 0 && !numericColumns.includes(0)) {
+            point.name = String(row[0] ?? '');
+          }
+
           series.data.push(point);
           points.push(point);
-          largestBubble = Math.max(largestBubble, yValue);
+          if (isBubble) largestBubble = Math.max(largestBubble, size);
         }
 
-        series.encode = { x: 0, y: 1, tooltip: [0, 1] };
+        series.dimensions = [columns[x], columns[y]];
+        if (sizeColumn !== null) series.dimensions.push(columns[sizeColumn]);
+
+        series.encode = {
+          x: 0,
+          y: 1,
+          tooltip: series.dimensions.map((_, i) => i)
+        };
         series.label = { ...label, formatter: p => String(p.value[1]) };
 
         if (isBubble) {
           series.symbol = 'circle';
-          series.symbolSize = pair =>
-            24 + 30 * Math.sqrt(pair[1] / (largestBubble || 1));
+          series.symbolSize = values =>
+            24 + 30 * Math.sqrt((values[2] ?? values[1]) / (largestBubble || 1));
         } else {
           series.symbol = highContrast ? MARKERS[index % 6] : 'circle';
           series.symbolSize = highContrast ? 14 : 9;
         }
 
-        if (series.data.length) hasData = true;
       } else {
         series.data = rows.map(row => toNumber(row[y]));
-        if (series.data.some(value => value !== null)) hasData = true;
 
         if (isLine) {
           series.showAllSymbol = true;
@@ -352,16 +413,44 @@ export function buildChartOption(state, colors = DEFAULT_COLORS) {
         }
       }
 
-      option.series.push(series);
+      if (series.data.some(value => value !== null)) {
+        option.series.push(series);
+      }
     });
 
-    if (!hasData) {
+    if (!option.series.length) {
+      if (sizeColumn !== null) {
+        throw new Error('A bubble chart needs one row with numeric X, Y and size values.');
+      }
+
       throw new Error(isPointChart
         ? 'Select numeric X and Y columns with at least one complete pair.'
         : 'The selected value columns contain no numeric data.');
     }
-
     if (isPointChart && highContrast) limitPointLabels(points);
+  }
+
+  const opacity = highContrast ? 0.4 : 0.35;
+
+  for (const series of option.series) {
+    series.legendHoverLink = window.matchMedia('(hover: hover)').matches;
+    series.emphasis = {
+      focus: isPie ? 'self' : 'series',
+      itemStyle: {
+        borderColor: INK,
+        borderWidth: highContrast ? 5 : 2
+      },
+      label: {
+        show: highContrast,
+        fontSize: 18
+      }
+    };
+
+    series.blur = {
+      itemStyle: { opacity },
+      lineStyle: { opacity },
+      label: { opacity }
+    };
   }
 
   const cueCount = isPie ? option.series[0].data.length : option.series.length;
