@@ -16,12 +16,7 @@ const CHART_LABELS = {
   bubble: "bubble"
 };
 
-const HIGH_CONTRAST_CONTROL_IDS = [
-  "high-contrast",
-  "bold-borders",
-  "patterns",
-  "value-labels"
-];
+const hiddenLegendItems = new Set();
 
 let chart = null;
 let renderTimer = null;
@@ -117,9 +112,7 @@ function setHighContrastState(state) {
    */
   document.documentElement.dataset.highContrast = String(enabled);
 
-  ui.highContrastControls.forEach(control => {
-    control.checked = enabled;
-  });
+  ui.highContrast.checked = enabled;
 }
 
 function clearSummary() {
@@ -249,6 +242,7 @@ async function renderChart(requestVersion) {
   const state = getState();
 
   setHighContrastState(state);
+  ui.generateButton.disabled = true;
   ui.error.textContent = "";
 
   if (!hasChartData(state)) {
@@ -310,6 +304,13 @@ async function renderChart(requestVersion) {
       }
     };
 
+    const legendNames = state.chartType === "pie"
+      ? option.series[0].data.map(item => item.name)
+      : option.series.map(series => series.name);
+    option.legend.selected = Object.fromEntries(
+      legendNames.map(name => [name, !hiddenLegendItems.has(name)])
+    );
+
     chart.clear();
     chart.setOption(option, {
       notMerge: true,
@@ -318,6 +319,7 @@ async function renderChart(requestVersion) {
     chart.resize();
 
     ui.status.textContent = "Chart generated.";
+    ui.generateButton.disabled = false;
   } catch (error) {
     if (requestVersion !== renderVersion) return;
 
@@ -332,14 +334,40 @@ async function renderChart(requestVersion) {
   }
 }
 
-function renderNow() {
-  window.clearTimeout(renderTimer);
+function downloadChart() {
+  if (ui.generateButton.disabled) return;
 
-  const requestVersion = ++renderVersion;
-  void renderChart(requestVersion);
+  try {
+    chart.dispatchAction({ type: "hideTip" });
+    chart.dispatchAction({ type: "downplay" });
+    chart.getZr().flush();
+
+    const image = chart.getDataURL({ type: "png", pixelRatio: 2 });
+    if (!image?.startsWith("data:image/png;base64,")) {
+      throw new Error("ECharts did not return a PNG image.");
+    }
+
+    const link = document.createElement("a");
+    link.href = image;
+    link.download = `osoviz-${getState().chartType}.png`;
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+    }
+
+    ui.error.textContent = "";
+    ui.status.textContent = "PNG download started.";
+  } catch (error) {
+    console.warn("PNG export failed:", error);
+    ui.error.textContent = "The chart could not be downloaded. Try again.";
+    ui.error.focus();
+  }
 }
 
 function scheduleRender() {
+  ui.generateButton.disabled = true;
   window.clearTimeout(renderTimer);
 
   const requestVersion = ++renderVersion;
@@ -349,17 +377,49 @@ function scheduleRender() {
   }, PREVIEW_DELAY);
 }
 
-function bindHighContrastControls() {
-  ui.highContrastControls.forEach(control => {
-    control.addEventListener("change", event => {
-      /*
-       * 현재 state에는 개별 패턴/테두리/라벨 상태가 없고
-       * highContrast 하나만 있으므로 세 기존 체크박스도 한 모드로 동기화
-       */
-      updateState({
-        highContrast: event.currentTarget.checked
-      });
+function bindGenerateTabs() {
+  const tabList = document.querySelector(".generate-tabs");
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+
+  function selectTab(selectedTab) {
+    tabs.forEach(tab => {
+      const active = tab === selectedTab;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      byId(tab.getAttribute("aria-controls")).hidden = !active;
     });
+  }
+
+  tabList.addEventListener("click", event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) selectTab(tab);
+  });
+
+  tabList.addEventListener("keydown", event => {
+    const index = tabs.indexOf(event.target);
+    if (index === -1) return;
+
+    let next;
+    switch (event.key) {
+      case "ArrowLeft":
+        next = (index + tabs.length - 1) % tabs.length;
+        break;
+      case "ArrowRight":
+        next = (index + 1) % tabs.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = tabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
   });
 }
 
@@ -403,11 +463,10 @@ function initGeneratePage() {
   ui.detailsContent = byId("chart-details-content");
   ui.generateButton = byId("generate-chart");
 
-  ui.highContrastControls = HIGH_CONTRAST_CONTROL_IDS
-    .map(byId)
-    .filter(Boolean);
+  ui.highContrast = byId("high-contrast");
+  bindGenerateTabs();
 
-  if (!ui.chart || !ui.status || !ui.error) {
+  if (!ui.chart || !ui.status || !ui.error || !ui.highContrast || !ui.generateButton) {
     throw new Error(
       "generate.js: required Generate page elements are missing."
     );
@@ -415,22 +474,28 @@ function initGeneratePage() {
 
   if (!globalThis.echarts) {
     ui.error.textContent =
-      "ECharts is not loaded. Load ECharts before generate.js.";
+      "The chart library could not load. Check your internet connection and refresh the page.";
     return;
   }
 
   chart = echarts.getInstanceByDom(ui.chart) ?? echarts.init(ui.chart);
-  chart.on('legendselectchanged', ({ name, selected }) => {
-    if (selected[name]) return;
+  chart.on("legendselectchanged", ({ name, selected }) => {
+    if (selected[name]) {
+      hiddenLegendItems.delete(name);
+      return;
+    }
 
-    // 범례를 끈 뒤 남은 계열에 흐림 효과가 남지 않도록 강조를 해제한다.
+    hiddenLegendItems.add(name);
     queueMicrotask(() => {
-      chart.dispatchAction({ type: 'downplay' });
+      chart.dispatchAction({ type: "downplay" });
     });
   });
-  bindHighContrastControls();
 
-  ui.generateButton?.addEventListener("click", renderNow);
+  ui.highContrast.addEventListener("change", event => {
+    updateState({ highContrast: event.currentTarget.checked });
+  });
+
+  ui.generateButton.addEventListener("click", downloadChart);
 
   setHighContrastState(getState());
 
@@ -456,7 +521,7 @@ function initGeneratePage() {
   window.addEventListener("pagehide", cleanup);
 
   clearSummary();
-  renderNow();
+  void renderChart(++renderVersion);
 }
 
 if (document.readyState === "loading") {

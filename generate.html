@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Osoviz - Generate</title>
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/contrast.css">
     <script src="https://cdn.jsdelivr.net/npm/chroma-js@2.4.2/chroma.min.js"></script>
 </head>
 
@@ -26,86 +27,52 @@
         <h1>Generate Chart</h1>
 
         <div class="generate-layout">
+            <section class="card generate-preview">
+                <h2>Chart Preview</h2>
+                <p id="chart-error" role="alert" tabindex="-1"></p>
 
-            <!-- 차트 미리보기 -->
-            <div class="generate-preview">
+                <figure>
+                    <div id="chart-preview" aria-describedby="chart-caption chart-summary-text"></div>
+                    <figcaption id="chart-caption">Chart preview</figcaption>
+                </figure>
 
-                <section class="card">
-                    <h2>Chart Preview</h2>
+                <p id="chart-status" role="status"></p>
+                <p class="sub-text">Hover over or tap a chart item to see its value. Select a legend item to show or hide it.</p>
+            </section>
 
-                    <figure>
-                        <div id="chart-preview" aria-describedby="chart-caption chart-summary-text"></div>
-                        <p id="chart-status" role="status"></p>
-
-                        <figcaption id="chart-caption">
-                            Chart preview
-                        </figcaption>
-                    </figure>
-
-                </section>
-
-            </div>
-
-
-            <!-- 설정 -->
             <div class="generate-settings">
+                <div class="generate-tabs" role="tablist" aria-label="Chart settings and description">
+                    <button id="colors-tab" type="button" role="tab" aria-selected="true" aria-controls="colors-panel">Colors</button>
+                    <button id="high-contrast-tab" type="button" role="tab" aria-selected="false" aria-controls="high-contrast-panel" tabindex="-1">High contrast</button>
+                    <button id="description-tab" type="button" role="tab" aria-selected="false" aria-controls="description-panel" tabindex="-1">Description</button>
+                </div>
 
-                <section class="card">
+                <section class="card generate-panel" id="colors-panel" role="tabpanel" aria-labelledby="colors-tab" tabindex="0">
                     <h2>Color Palette</h2>
-
                     <label class="form-label" for="color-palette">Select a color palette</label>
                     <select id="color-palette" name="color-palette" aria-describedby="palette-help">
                         <option value="">Select a color palette</option>
                     </select>
-                    <p id="palette-help">Available palettes depend on the selected color vision type.</p>
+                    <p id="palette-help">A palette can suit more than one color vision type, so some types share the same options.</p>
 
+                    <h3>Contrast Check</h3>
+                    <p>Contrast ratio: <output id="contrast-ratio" for="color-palette" aria-describedby="contrast-help">Not calculated yet</output></p>
+                    <p id="contrast-help">This compares each palette color with the white chart background.</p>
                 </section>
 
-
-                <section class="card">
-                    <h2>Contrast Check</h2>
-
-                    <p>Contrast ratio: <output id="contrast-ratio" for="color-palette">Not calculated yet</output></p>
-
-                </section>
-
-
-                <section class="card">
+                <section class="card generate-panel" id="high-contrast-panel" role="tabpanel" aria-labelledby="high-contrast-tab" tabindex="0" hidden>
                     <h2>High Contrast Options</h2>
-
-                    <fieldset id="high-contrast-options">
-                        <legend>Accessibility Options</legend>
-
-                        <label>
-                            <input type="checkbox" id="bold-borders" name="bold-borders">
-                            Bold Borders
-                        </label>
-
-                        <label>
-                            <input type="checkbox" id="patterns" name="patterns">
-                            Patterns
-                        </label>
-
-                        <label>
-                            <input type="checkbox" id="value-labels" name="value-labels">
-                            Value Labels
-                        </label>
-
-                    </fieldset>
-
+                    <label class="choice">
+                        <input type="checkbox" id="high-contrast" name="high-contrast" aria-describedby="high-contrast-help">
+                        Enable high contrast
+                    </label>
+                    <p id="high-contrast-help">Adds bold borders and value labels. Patterns, line styles, or marker shapes help distinguish data, depending on the chart type.</p>
                 </section>
 
-            </div>
-
-
-            <!-- 요약 / 추가 정보 -->
-            <div class="generate-info">
-
-                <section class="card">
+                <section class="card generate-panel" id="description-panel" role="tabpanel" aria-labelledby="description-tab" tabindex="0" hidden>
                     <h2>Chart Summary</h2>
-
                     <p id="chart-summary-text"></p>
-                    <dl id="chart-statistics">
+                    <dl id="chart-statistics" hidden>
                         <dt>Maximum</dt>
                         <dd id="summary-maximum">-</dd>
 
@@ -119,35 +86,19 @@
                         <dd id="summary-average">-</dd>
                     </dl>
 
-                </section>
-
-
-                <section class="card">
-                    <h2>Additional Information</h2>
-
-                    <details id="chart-details">
+                    <details id="chart-details" hidden>
                         <summary>More Details</summary>
-
                         <p id="chart-details-content"></p>
                     </details>
                 </section>
-
-
-                <section class="card">
-                    <h2>Chart Interactions</h2>
-
-                    <!-- MVP8; 툴팁/ 데이터 강조/ 범례 등등? -->
-                </section>
-
             </div>
-
         </div>
 
         <div class="generate-actions">
             <a id="back-to-input" class="button button-secondary" href="input.html">Back to Data Input</a>
-            <button id="generate-chart" type="button">Generate</button>
+            <button id="generate-chart" type="button" aria-describedby="chart-download-help" disabled>Generate</button>
         </div>
-        <p id="chart-error" role="alert"></p>
+        <p id="chart-download-help">Save the chart preview as a PNG image.</p>
 
     </main>
 
