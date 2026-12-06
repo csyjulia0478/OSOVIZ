@@ -47,7 +47,8 @@ function toNumber(v) {
   let s = String(v).trim().replace(/%$/, '');
   if (/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
   if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
-  return Number(s);
+  const number = Number(s);
+  return Number.isFinite(number) ? number : null;
 }
 
 // HTML 특수문자 치환
@@ -60,9 +61,14 @@ const defaultHeader = (i) => (i === 0 ? 'Label' : `Series ${i}`);
 /* ---------- 메시지 ---------- */
 
 // 메시지 영역 출력 (최대 6줄)
-function render(node, lines) {
+function render(node, lines, label = '') {
   node.replaceChildren();
   const list = Array.isArray(lines) ? lines : lines ? [lines] : [];
+  if (list.length && label) {
+    const prefix = document.createElement('strong');
+    prefix.textContent = label + ': ';
+    node.append(prefix);
+  }
   list.slice(0, MAX_LINES).forEach((t, i) => {
     if (i) node.append(document.createElement('br'));
     node.append(t);
@@ -74,10 +80,10 @@ function render(node, lines) {
 
 // 메시지 종류: 안내 / 오류 / 경고
 const showStatus = (lines) => render(el.status, lines);
-const showError = (lines) => render(el.error, lines);
-const showWarning = (lines) => render(el.warning, lines);
+const showError = (lines) => render(el.error, lines, 'Error');
+const showWarning = (lines) => render(el.warning, lines, 'Warning');
 const showFileStatus = (lines) => render(el.fileStatus, lines);
-const showFileError = (lines) => render(el.fileError, lines);
+const showFileError = (lines) => render(el.fileError, lines, 'Error');
 
 // 메시지를 표시할 위치: 표 아래 / 파일 업로드 영역
 const tableOut = { status: showStatus, error: showError };
@@ -96,7 +102,7 @@ function fail(message, out = tableOut) {
 
 /* ---------- 표 ---------- */
 
-// 셀 표시 (빈 칸 / ⚠ 오류 / 정상)
+// 셀 표시 (빈 칸 / ⊗ 오류 / 정상)
 function makeFormatter(isValueCol) {
   return (cell) => {
     const v = cell.getValue();
@@ -108,7 +114,7 @@ function makeFormatter(isValueCol) {
     }
     if (isValueCol && toNumber(v) === null) {
       node.classList.add('cell-error');
-      return '⚠ ' + escapeHtml(v);
+      return '⊗ ' + escapeHtml(v);
     }
     return escapeHtml(v);
   };
@@ -166,18 +172,22 @@ function check() {
     if (raw.every(isEmpty)) return;
     rows.push(raw.map((v, c) => {
       if (isEmpty(v)) {
-        warnings.push(`Warning: row ${r + 1}, "${columns[c]}" is empty.`);
+        warnings.push(`Row ${r + 1}, "${columns[c]}" is empty.`);
         return '';
       }
       if (c === 0) return String(v).trim();
       const n = toNumber(v);
-      if (n === null) errors.push(`Row ${r + 1}, "${columns[c]}": "${String(v).slice(0, 20)}" is not a number.`);
+      if (n === null) errors.push(`Row ${r + 1}, "${columns[c]}": "${String(v).slice(0, 20)}" is not a number. Enter a number or leave it empty.`);
       return n === null ? String(v) : n;
     }));
   });
 
   if (columns.length < 2) errors.push('At least one number column is required.');
-  if (rows.length === 0) errors.push('There is no data to use.');
+  if (rows.length === 0) {
+    errors.push('Enter a row of data or upload a file.');
+  } else if (!rows.some(row => row.slice(1).some(Number.isFinite))) {
+    errors.push('Enter at least one numeric value in a value column.');
+  }
   return { columns, rows, errors, warnings };
 }
 
@@ -238,7 +248,7 @@ async function applyMatrix(matrix, sourceName, out = tableOut) {
   showWarning(result.warnings);
   out.status(
     result.errors.length
-      ? `${sourceName} was loaded, but some values are not numbers. Please fix them in the table.`
+      ? `${sourceName} was loaded, with issues. Check the messages below the table.`
       : `${sourceName} was loaded. Check the table, then choose Next.`
   );
 }
@@ -250,6 +260,7 @@ async function parsePastedText(text) {
   const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   const cfg = { skipEmptyLines: 'greedy' };
   if (clean.includes('\t')) cfg.delimiter = '\t';
+  if (typeof Papa === 'undefined') return fail('The paste reader did not load. Reload the page or type directly into the table.');
   const res = Papa.parse(clean, cfg);
   // 구분자를 못 찾는 경우(열 1개)는 아래 열 개수 검사에서 안내하므로 제외
   const errors = res.errors.filter((e) => e.code !== 'UndetectableDelimiter');
@@ -280,7 +291,7 @@ async function loadFile(file) {
   clearMessages();
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (!['csv', 'xlsx', 'xls'].includes(ext)) return fail('Only .csv, .xlsx and .xls files are supported.', fileOut);
-  if (file.size === 0) return fail('The file is empty.', fileOut);
+  if (file.size === 0) return fail('The file is empty. Choose a file with headings and at least one data row.', fileOut);
   if (file.size > MAX_FILE_MB * 1024 * 1024) {
     return fail(`The file is too large. The limit is ${MAX_FILE_MB} MB.`, fileOut);
   }
@@ -288,16 +299,25 @@ async function loadFile(file) {
   showFileStatus('Loading the file…');
   try {
     const buf = await file.arrayBuffer();
-    const wb = ext === 'csv'
-      ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true })
-      : XLSX.read(buf, { type: 'array', cellDates: true });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const matrix = ws ? XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false }) : [];
+    let matrix;
+    if (ext === 'csv') {
+      if (typeof Papa === 'undefined') return fail('The CSV reader did not load. Reload the page and try again.', fileOut);
+      const parsed = Papa.parse(decodeCsv(buf), { skipEmptyLines: 'greedy' });
+      if (parsed.errors.some(error => error.code !== 'UndetectableDelimiter')) {
+        return fail('Check the quotes and delimiters in your CSV file, then upload it again.', fileOut);
+      }
+      matrix = parsed.data;
+    } else {
+      if (typeof XLSX === 'undefined') return fail('The Excel reader did not load. Reload the page or try a CSV file.', fileOut);
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      matrix = ws ? XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false }) : [];
+    }
     if (!matrix.some((r) => r.some((c) => !isEmpty(c)))) return fail('The first sheet is empty.', fileOut);
     return await applyMatrix(matrix, file.name, fileOut);
   } catch (err) {
     console.error('[dataInput] failed to read file', err);
-    return fail('The file could not be read. It may be damaged or password-protected.', fileOut);
+    return fail('The file could not be read. Open it on your computer, save a new copy, and try again.', fileOut);
   }
 }
 
@@ -332,6 +352,25 @@ function buildControls() {
 
 // 행·열 버튼, Next 이벤트 연결
 function bindEvents() {
+  // 마지막 데이터 셀에서만 Tabulator의 셀 이동을 마치고 차트 설정으로 이동한다.
+  el.tableEl.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const cell = event.target.closest('.tabulator-cell');
+    if (!cell) return;
+    const lastRow = table.getRows('active').at(-1);
+    const lastColumn = dataColumns().at(-1);
+    if (!lastRow || !lastColumn) return;
+    const lastCell = lastRow.getCell(lastColumn.getField());
+    if (!lastCell || cell !== lastCell.getElement()) return;
+
+    const chartType = document.querySelector('#chart-type-options input:checked')
+      || document.querySelector('#chart-type-options input');
+    if (!chartType) return;
+    event.preventDefault();
+    event.stopPropagation();
+    chartType.focus();
+  }, true);
+
   el.addRow.addEventListener('click', () => table.addRow({}, false));
 
   el.deleteRow.addEventListener('click', () => {
@@ -378,23 +417,39 @@ function bindEvents() {
     if (confirmReplace()) await parsePastedText(text);
   });
 
-  if (el.next) {
-    el.next.addEventListener('click', (e) => {
-      if (saveData()) return;
-      e.preventDefault();
-      el.error.setAttribute('tabindex', '-1');
-      el.error.focus();
-    });
-  }
+  el.next?.addEventListener('click', (event) => {
+    if (saveData()) return;
+    event.preventDefault();
+    el.error.setAttribute('tabindex', '-1');
+    el.error.focus();
+  });
 
+  const generateLink = document.querySelector('header nav a[href="generate.html"]');
+  generateLink?.addEventListener('click', () => {
+    const { columns, rows, errors } = check();
+    if (errors.length === 0) updateState({ data: { columns, rows } });
+  });
+}
+
+function bindChartType() {
   const chartTypeInputs = document.querySelectorAll('input[name="chart-type"]');
   const savedChartType = getState().chartType;
+  const help = document.getElementById('chart-type-help');
+  const descriptions = {
+    bar: 'Compare categories. Use labels in the first column and numbers in the remaining columns.',
+    line: 'Show change over time. Put dates or ordered labels first, followed by numeric values.',
+    pie: 'Show parts of a whole. Use labels and a non-negative value column with at least one positive value.',
+    scatter: 'Explore a relationship. Enter X and Y numbers in the same row. You can place a label column before them.',
+    bubble: 'Compare position and size. Use labels, X, Y, and a non-negative size. With only X and Y, Y also sets the size.'
+  };
+  help.textContent = descriptions[savedChartType] || '';
 
   chartTypeInputs.forEach(input => {
     input.checked = input.value === savedChartType;
 
     input.addEventListener('change', () => {
       updateState({ chartType: input.value });
+      help.textContent = descriptions[input.value];
     });
   });
 }
@@ -403,9 +458,6 @@ function bindEvents() {
 
 // 시작 (표 생성, 저장된 데이터 복원)
 export async function initDataInput() {
-  if (typeof Tabulator === 'undefined' || typeof Papa === 'undefined' || typeof XLSX === 'undefined') {
-    throw new Error('dataInput.js: load Tabulator, PapaParse and SheetJS before this module.');
-  }
   el.help = document.getElementById('data-input-help');
   el.next = document.getElementById('next-step');
   el.file = document.getElementById('data-file');
@@ -413,10 +465,19 @@ export async function initDataInput() {
     throw new Error('dataInput.js: required elements are missing in the page.');
   }
 
+  bindChartType();
   buildControls();
   // 파일 업로드 영역의 안내/오류 자리 (마크업에 없으면 표 아래에 표시)
   el.fileStatus = document.getElementById('file-upload-status') || el.status;
   el.fileError = document.getElementById('data-input-error') || el.error;
+
+  if (typeof Tabulator === 'undefined') {
+    showError('The table editor did not load. Check your connection and reload the page.');
+    for (const control of [el.addRow, el.deleteRow, el.addCol, el.deleteCol, el.file]) {
+      if (control) control.disabled = true;
+    }
+    return;
+  }
 
   table = new Tabulator(el.tableEl, {
     data: [],

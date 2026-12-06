@@ -11,7 +11,7 @@
 <body>
 
     <header>
-        <p>Osoviz</p>
+        <a class="site-logo" href="index.html">Osoviz</a>
         <nav>
             <a href="index.html" aria-current="page">Home</a>
             <a href="input.html">Input</a>
@@ -19,18 +19,64 @@
         </nav>
     </header>
 
-    <main>
-        <section>
-            <h1>Osoviz</h1>
-            <!-- 소개/서비스 시작 버튼 -->
-            <h2>Create Visual Content Everyone Can Understand</h2>
-            <p>Create accessible charts with color-vision-safe palettes, high-contrast settings, and text summaries.</p>
-            <a id="start-input" class="button" href="input.html">Generate Graphs</a>
+    <main class="home-page">
+        <section class="home-intro">
+            <h1>Create charts people can read in more than one way</h1>
+            <p>Turn your data into a chart with a color vision palette, visual cues, and a written summary.</p>
+            <a id="start-input" class="button" href="input.html">Create a chart</a>
         </section>
-
-        <div id="example-graph">
-            <!-- 생성완료 그래프 예시들 삽입 -->
-        </div>
+        <section>
+            <h2>What Osoviz does</h2>
+            <div class="home-grid">
+                <section class="card"><h3>Color vision palettes</h3><p>Choose colors for your audience to help readers distinguish categories.</p></section>
+                <section class="card"><h3>High contrast</h3><p>Add cues such as patterns, outlines, or markers so readers can follow the chart by shape as well as color.</p></section>
+                <section class="card"><h3>Text summaries</h3><p>Read the highest and lowest values and the difference between them in words.</p></section>
+            </div>
+        </section>
+        <section>
+            <h2>Compare chart styles</h2>
+            <p>The same commute survey is shown three ways. Compare the colors, then look for the outline and stripes in the last chart.</p>
+            <div class="home-grid">
+                <figure class="sample default">
+                    <figcaption>Default colors</figcaption>
+                    <dl>
+                        <dt>Bus</dt><dd class="bus">60%</dd>
+                        <dt>Walk</dt><dd class="walk">40%</dd>
+                    </dl>
+                </figure>
+                <figure class="sample palette">
+                    <figcaption>Okabe–Ito palette</figcaption>
+                    <dl>
+                        <dt>Bus</dt><dd class="bus">60%</dd>
+                        <dt>Walk</dt><dd class="walk">40%</dd>
+                    </dl>
+                </figure>
+                <figure class="sample contrast">
+                    <figcaption>High contrast</figcaption>
+                    <dl>
+                        <dt>Bus</dt><dd class="bus">60%</dd>
+                        <dt>Walk</dt><dd class="walk">40%</dd>
+                    </dl>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>How it works</h2>
+            <ol class="home-steps">
+                <li>
+                    <strong>Enter or upload your data</strong>
+                    <p>Type into the table or upload a CSV or Excel file.</p>
+                </li>
+                <li>
+                    <strong>Choose a chart type and a color vision type</strong>
+                    <p>Osoviz suggests palettes for the audience you select.</p>
+                </li>
+                <li>
+                    <strong>Generate the chart</strong>
+                    <p>Check the chart preview, contrast ratio, and text summary.</p>
+                </li>
+            </ol>
+        </section>
     </main>
 
     <footer>
