@@ -298,21 +298,15 @@ async function loadFile(file) {
 
   showFileStatus('Loading the file…');
   try {
-    const buf = await file.arrayBuffer();
-    let matrix;
-    if (ext === 'csv') {
-      if (typeof Papa === 'undefined') return fail('The CSV reader did not load. Reload the page and try again.', fileOut);
-      const parsed = Papa.parse(decodeCsv(buf), { skipEmptyLines: 'greedy' });
-      if (parsed.errors.some(error => error.code !== 'UndetectableDelimiter')) {
-        return fail('Check the quotes and delimiters in your CSV file, then upload it again.', fileOut);
-      }
-      matrix = parsed.data;
-    } else {
-      if (typeof XLSX === 'undefined') return fail('The Excel reader did not load. Reload the page or try a CSV file.', fileOut);
-      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      matrix = ws ? XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false }) : [];
+    if (typeof XLSX === 'undefined') {
+      return fail('The file reader did not load. Reload the page and try again.', fileOut);
     }
+    const buf = await file.arrayBuffer();
+    const wb = ext === 'csv'
+      ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true })
+      : XLSX.read(buf, { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const matrix = ws ? XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false }) : [];
     if (!matrix.some((r) => r.some((c) => !isEmpty(c)))) return fail('The first sheet is empty.', fileOut);
     return await applyMatrix(matrix, file.name, fileOut);
   } catch (err) {
@@ -483,6 +477,7 @@ export async function initDataInput() {
     data: [],
     columns: buildColumns([defaultHeader(0), defaultHeader(1)]),
     layout: 'fitDataStretch',
+    autoResize: false,
     maxHeight: '420px',
     selectableRows: 'highlight',
     placeholder: 'Click "Add row" to start entering data.'
@@ -492,6 +487,17 @@ export async function initDataInput() {
   const saved = getState().data;
   if (saved && saved.columns.length >= 2) await setTable(saved.columns, saved.rows);
   else await setTable([defaultHeader(0), defaultHeader(1)], [[], [], []]);
+
+  // 행 수에 따라 바뀌는 표 높이는 무시하고, 바깥 영역의 폭이 달라질 때만 다시 그린다.
+  const container = el.tableEl.parentElement;
+  let previousWidth = container.getBoundingClientRect().width;
+  const observer = new ResizeObserver(() => {
+    const width = container.getBoundingClientRect().width;
+    if (width === previousWidth) return;
+    previousWidth = width;
+    if (width > 0) table.redraw();
+  });
+  observer.observe(container);
 
   bindEvents();
 }

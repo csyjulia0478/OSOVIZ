@@ -35,28 +35,19 @@
         </section>
         <section>
             <h2>Compare chart styles</h2>
-            <p>The same commute survey is shown three ways. Compare the colors, then look for the outline and stripes in the last chart.</p>
+            <p>Compare the same commute survey: 60 people take the bus and 40 walk.</p>
             <div class="home-grid">
-                <figure class="sample default">
-                    <figcaption>Default colors</figcaption>
-                    <dl>
-                        <dt>Bus</dt><dd class="bus">60%</dd>
-                        <dt>Walk</dt><dd class="walk">40%</dd>
-                    </dl>
+                <figure class="sample">
+                    <figcaption>Basic colors · low contrast</figcaption>
+                    <div class="sample-chart" data-style="basic"></div>
                 </figure>
-                <figure class="sample palette">
+                <figure class="sample">
                     <figcaption>Okabe–Ito palette</figcaption>
-                    <dl>
-                        <dt>Bus</dt><dd class="bus">60%</dd>
-                        <dt>Walk</dt><dd class="walk">40%</dd>
-                    </dl>
+                    <div class="sample-chart" data-style="palette"></div>
                 </figure>
-                <figure class="sample contrast">
+                <figure class="sample">
                     <figcaption>High contrast</figcaption>
-                    <dl>
-                        <dt>Bus</dt><dd class="bus">60%</dd>
-                        <dt>Walk</dt><dd class="walk">40%</dd>
-                    </dl>
+                    <div class="sample-chart" data-style="contrast"></div>
                 </figure>
             </div>
         </section>
@@ -80,9 +71,13 @@
     </main>
 
     <footer>
-        <p>Osoviz</p>
+        <p><strong>Osoviz</strong> &middot; Accessible chart builder</p>
+        <p>Team Osoli &middot; Open Source Software Platform project</p>
+        <p><a href="sample-data/library-visitors.csv" download>Download sample data (CSV)</a></p>
     </footer>
 
+    <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+    <script type="module" src="js/homeExamples.js"></script>
 </body>
 
 </html>
