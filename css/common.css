@@ -359,17 +359,45 @@ video {
     margin-bottom: var(--space-large);
 }
 
-.generate-preview,
-.generate-settings,
-.generate-info {
-    display: grid;
-    align-content: start;
-    gap: var(--space-middle);
-    min-width: 0;
+.generate-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+    margin-bottom: var(--space-middle);
 }
 
-.generate-layout .card + .card {
-    margin-top: 0;
+.generate-tabs [role="tab"] {
+    flex: 1 1 8rem;
+    padding-inline: var(--space-small);
+    background: var(--color-background);
+    border-color: var(--color-border);
+    color: var(--color-text-main);
+}
+
+.generate-tabs [role="tab"]:hover,
+.generate-tabs [role="tab"][aria-selected="true"] {
+    background: var(--color-surface);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.generate-tabs [role="tab"][aria-selected="true"] {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.generate-panel:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.generate-preview figure,
+.generate-preview > :last-child {
+    margin-bottom: 0;
+}
+
+#high-contrast-help {
+    margin-top: var(--space-small);
 }
 
 #chart-preview {
@@ -391,6 +419,10 @@ video {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-small) var(--space-middle);
+}
+
+#chart-statistics[hidden] {
+    display: none;
 }
 
 #chart-statistics dt {
@@ -453,26 +485,6 @@ video {
         width: auto;
     }
 
-    /*generate 페이지*/
-    .generate-layout {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-areas:
-            "preview preview"
-            "settings info";
-    }
-
-    .generate-preview {
-        grid-area: preview;
-    }
-
-    .generate-settings {
-        grid-area: settings;
-    }
-
-    .generate-info {
-        grid-area: info;
-    }
-
     .generate-actions > * {
         flex: 0 0 auto;
     }
@@ -501,14 +513,6 @@ video {
     #chart-type-options > label,
     #color-vision-options > label {
         flex: 1 1 calc(33.333% - var(--space-middle));
-    }
-
-    /*generate 페이지*/
-    .generate-layout {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        grid-template-areas:
-            "preview settings"
-            "info settings";
     }
 }
 
@@ -557,20 +561,6 @@ video {
     }
 }
 
-
-/* 반응형: Generate 페이지 고대비 옵션(체크박스) 영역
-   - 모바일 기본: 선택지를 한 줄씩 폭을 꽉 채워 누르기 쉽게 배치
-   - 768px 이상: 선택지를 내용 크기만큼 가로로 나란히 배치 */
-#high-contrast-options label {
-    width: 100%;
-}
-
-      
-@media (min-width: 768px) {
-    #high-contrast-options label {
-        width: auto;
-    }
-}
 
 /* ===== Home 페이지 (index.html) ===== */
 #example-graph img {
