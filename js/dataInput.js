@@ -145,15 +145,32 @@ function buildColumns(headers) {
 const dataColumns = () => table.getColumns().filter((c) => /^c\d+$/.test(c.getField() || ''));
 
 // 표 전체 교체 (열 이름 + 행)
-function setTable(headers, rows) {
+async function setTable(headers, rows) {
+  const records = rows.map(row => {
+    const record = {};
+    headers.forEach((_, index) => { record['c' + index] = row[index] ?? ''; });
+    return record;
+  });
+
+  // 열만 교체된 중간 상태를 렌더링하지 않도록 열과 행을 한 번에 전달한다.
+  if (table) table.destroy();
   colCounter = headers.length;
   lastCol = null;
-  table.setColumns(buildColumns(headers));
-  return table.setData(rows.map((r) => {
-    const o = {};
-    headers.forEach((_, i) => { o['c' + i] = r[i] === undefined ? '' : r[i]; });
-    return o;
-  }));
+  table = new Tabulator(el.tableEl, {
+    data: records,
+    columns: buildColumns(headers),
+    layout: 'fitDataStretch',
+    autoResize: false,
+    maxHeight: '420px',
+    selectableRows: 'highlight',
+    placeholder: false
+  });
+  await new Promise((resolve) => table.on('tableBuilt', resolve));
+
+  table.on('cellClick', (e, cell) => {
+    const col = cell.getColumn();
+    if (/^c\d+$/.test(col.getField() || '')) lastCol = col;
+  });
 }
 
 /* ---------- 검증 / 저장 ---------- */
@@ -365,12 +382,16 @@ function bindEvents() {
     chartType.focus();
   }, true);
 
-  el.addRow.addEventListener('click', () => table.addRow({}, false));
+  el.addRow.addEventListener('click', () => {
+    showStatus('');
+    table.addRow({}, false);
+  });
 
-  el.deleteRow.addEventListener('click', () => {
+  el.deleteRow.addEventListener('click', async () => {
     const selected = table.getSelectedRows();
     if (!selected.length) return showStatus('Check the rows you want to delete first.');
-    selected.forEach((r) => r.delete());
+    await Promise.all(selected.map(row => row.delete()));
+    if (!table.getDataCount()) showStatus('Click Add row to start entering data.');
   });
 
   el.addCol.addEventListener('click', () => {
@@ -385,10 +406,17 @@ function bindEvents() {
     lastCol = null;
   });
 
-  table.on('cellClick', (e, cell) => {
-    const col = cell.getColumn();
-    if (/^c\d+$/.test(col.getField() || '')) lastCol = col;
-  });
+  let importing = false;
+  async function replaceInput(read) {
+    if (importing || !confirmReplace()) return false;
+    importing = true;
+    try {
+      await read();
+      return true;
+    } finally {
+      importing = false;
+    }
+  }
 
   // 파일 선택
   if (el.file) {
@@ -397,8 +425,7 @@ function bindEvents() {
     el.file.addEventListener('change', async () => {
       const file = el.file.files[0];
       if (!file) return;
-      if (confirmReplace()) await loadFile(file);
-      else el.file.value = '';
+      if (!await replaceInput(() => loadFile(file))) el.file.value = '';
     });
   }
 
@@ -408,7 +435,7 @@ function bindEvents() {
     const text = e.clipboardData.getData('text');
     if (isEmpty(text)) return;
     e.preventDefault();
-    if (confirmReplace()) await parsePastedText(text);
+    await replaceInput(() => parsePastedText(text));
   });
 
   el.next?.addEventListener('click', (event) => {
@@ -472,17 +499,6 @@ export async function initDataInput() {
     }
     return;
   }
-
-  table = new Tabulator(el.tableEl, {
-    data: [],
-    columns: buildColumns([defaultHeader(0), defaultHeader(1)]),
-    layout: 'fitDataStretch',
-    autoResize: false,
-    maxHeight: '420px',
-    selectableRows: 'highlight',
-    placeholder: 'Click "Add row" to start entering data.'
-  });
-  await new Promise((resolve) => table.on('tableBuilt', resolve));
 
   const saved = getState().data;
   if (saved && saved.columns.length >= 2) await setTable(saved.columns, saved.rows);
