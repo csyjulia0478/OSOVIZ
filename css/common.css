@@ -90,13 +90,16 @@ header nav {
 }
 
 header nav a {
+    padding: 0.25rem 0.5rem;
+    border-bottom: 3px solid transparent;
     color: var(--color-text-main);
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 header nav a[aria-current="page"] {
     font-weight: 700;
-    text-decoration-thickness: 3px;
+    color: var(--color-primary);
+    border-bottom-color: currentColor;
 }
 
 *,
