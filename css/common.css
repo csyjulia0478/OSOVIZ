@@ -10,6 +10,7 @@
 
     --color-border: #595959;
     --color-card-border: #6B7480;
+    --color-card-outline: #84909C;
 
     --color-error: #8B1A2B;
 
@@ -26,7 +27,7 @@
 
 body {
     margin: 0;
-    background-color: var(--color-background);
+    background-color: var(--color-surface);
     color: var(--color-text-main);
     font-family: "Segoe UI", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     font-size: 1rem;
@@ -246,8 +247,8 @@ legend {
     min-width: 0;
     box-shadow: var(--shadow-card);
     padding: var(--space-middle);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-card-border);
+    background-color: var(--color-background);
+    border: 1px solid var(--color-card-outline);
     border-radius: 12px;
 }
 
@@ -342,6 +343,16 @@ figcaption,
     font-size: 1rem;
 }
 
+p[role="alert"]:not(:empty) {
+    margin-block: .75rem;
+    padding: .875rem 1rem;
+    border: 1px solid #DEB8C0;
+    border-radius: 10px;
+    background: #FFF7F8;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .error-message:not(:empty)::before,
 [role="alert"]:not(:empty)::before {
     content: "\2297  Error: ";
@@ -361,6 +372,7 @@ textarea[aria-invalid="true"] {
 }
 
 footer {
+    background-color: var(--color-background);
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;

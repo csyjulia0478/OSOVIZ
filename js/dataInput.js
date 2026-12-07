@@ -68,6 +68,7 @@ function render(node, lines, label = '') {
     const prefix = document.createElement('strong');
     prefix.textContent = label + ': ';
     node.append(prefix);
+    if (label === 'Error') node.append(document.createElement('br'));
   }
   list.slice(0, MAX_LINES).forEach((t, i) => {
     if (i) node.append(document.createElement('br'));
@@ -213,7 +214,7 @@ function saveData() {
   const r = check();
   showWarning(r.warnings);
   if (r.errors.length) {
-    showError(['Please fix these problems before continuing:', ...r.errors]);
+    showError(r.errors);
     return false;
   }
   showError('');

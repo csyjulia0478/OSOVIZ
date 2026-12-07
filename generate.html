@@ -34,11 +34,14 @@
 
                 <figure>
                     <div id="chart-preview" aria-describedby="chart-caption chart-summary-text"></div>
-                    <figcaption id="chart-caption">Chart preview</figcaption>
+                    <figcaption id="chart-caption" hidden>Chart preview</figcaption>
                 </figure>
 
-                <p id="chart-status" role="status"></p>
-                <p class="sub-text">Hover over or tap a chart item to see its value. Select a legend item to show or hide it.</p>
+                <div class="preview-notice">
+                    <span class="notice-icon" aria-hidden="true">i</span>
+                    <p id="chart-status" role="status"></p>
+                    <p id="chart-interaction-help" hidden>Hover or tap a chart item to see its value. Select a legend item to show or hide it.</p>
+                </div>
             </section>
 
             <div class="generate-settings">
@@ -56,9 +59,11 @@
                     </select>
                     <p id="palette-help">A palette can suit more than one color vision type, so some types share the same options.</p>
 
-                    <h3>Contrast Check</h3>
-                    <p>Contrast ratio: <output id="contrast-ratio" for="color-palette" aria-describedby="contrast-help">Not calculated yet</output></p>
-                    <p id="contrast-help">This compares each palette color with the white chart background.</p>
+                    <h3 class="contrast-heading">Contrast Check</h3>
+                    <div class="contrast-result">
+                        <p>Contrast ratio: <output id="contrast-ratio" for="color-palette" aria-describedby="contrast-help">Not calculated yet</output></p>
+                        <p id="contrast-help">This compares each palette color with the white chart background.</p>
+                    </div>
                 </section>
 
                 <section class="card generate-panel" id="high-contrast-panel" role="tabpanel" aria-labelledby="high-contrast-tab" tabindex="0" hidden>
@@ -67,7 +72,7 @@
                         <input type="checkbox" id="high-contrast" name="high-contrast" aria-describedby="high-contrast-help">
                         Enable high contrast
                     </label>
-                    <p id="high-contrast-help">Adds bold borders and value labels. Patterns, line styles, or marker shapes help distinguish data, depending on the chart type.</p>
+                    <p id="high-contrast-help">Adds bold borders and value labels. Each chart also uses patterns, line styles, or marker shapes.</p>
                 </section>
 
                 <section class="card generate-panel" id="description-panel" role="tabpanel" aria-labelledby="description-tab" tabindex="0" hidden>

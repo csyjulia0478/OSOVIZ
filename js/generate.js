@@ -271,6 +271,7 @@ async function renderChart(requestVersion) {
 
   setHighContrastState(state);
   ui.generateButton.disabled = true;
+  ui.interactionHelp.hidden = true;
   ui.error.textContent = "";
 
   if (!hasChartData(state)) {
@@ -346,7 +347,8 @@ async function renderChart(requestVersion) {
     });
     chart.resize();
 
-    ui.status.textContent = "Chart generated.";
+    ui.status.textContent = `${chartName[0].toUpperCase() + chartName.slice(1)} chart generated.`;
+    ui.interactionHelp.hidden = false;
     ui.generateButton.disabled = false;
   } catch (error) {
     if (requestVersion !== renderVersion) return;
@@ -477,6 +479,7 @@ function cleanup(event) {
 function initGeneratePage() {
   ui.chart = byId("chart-preview");
   ui.status = byId("chart-status");
+  ui.interactionHelp = byId("chart-interaction-help");
   ui.error = byId("chart-error");
   ui.caption = byId("chart-caption");
 

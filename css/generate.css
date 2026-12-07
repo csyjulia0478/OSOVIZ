@@ -12,25 +12,29 @@
 }
 
 .generate-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-small);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+    padding: .375rem;
     margin-bottom: var(--space-middle);
+    background: #AEB9C2;
+    border-radius: 12px;
 }
 
 .generate-tabs [role="tab"] {
-    flex: 1 1 8rem;
-    padding-inline: var(--space-small);
-    background: var(--color-background);
-    border-color: var(--color-border);
+    min-width: 0;
+    padding: .5rem .25rem;
+    background: transparent;
+    border-color: transparent;
     color: var(--color-text-main);
+    line-height: 1.25;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .generate-tabs [role="tab"]:not(:disabled):hover {
-        background: var(--color-primary-hover);
+    .generate-tabs [role="tab"][aria-selected="false"]:hover {
+        background: white;
         border-color: var(--color-primary-hover);
-        color: #FFFFFF;
+        color: var(--color-primary-hover);
     }
 }
 
@@ -52,12 +56,76 @@
     margin-bottom: 0;
 }
 
+#color-palette {
+    width: min(100%, 15rem);
+    background-color: white;
+    border: 1px solid #758896;
+}
+#color-palette:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+#high-contrast-panel .choice {
+    border: 0;
+    padding: .5rem .875rem;
+    gap: .625rem;
+    background: var(--color-surface);
+    border-inline-start: 3px solid #758896;
+}
+#high-contrast-panel .choice:has(:checked) {
+    background: #D3E9F5;
+    border-inline-start-color: var(--color-primary);
+}
+#high-contrast-panel .choice:has(:focus-visible) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+#high-contrast:focus-visible {
+    outline: none;
+}
+#high-contrast {
+    width: 1.125rem;
+    height: 1.125rem;
+}
 #high-contrast-panel .choice:has(#high-contrast:checked)::after {
     content: none;
 }
 
 #high-contrast-help {
     margin-top: var(--space-small);
+}
+
+.preview-notice:has(#chart-status:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .2rem .7rem;
+    margin-top: 1rem;
+    padding: .875rem 1rem;
+    background: #EFF5FA;
+    border: 1px solid #BFCDDB;
+    border-radius: 10px;
+}
+.preview-notice > p {
+    grid-column: 2;
+    margin: 0;
+    line-height: 1.5;
+}
+.preview-notice #chart-status { font-weight: 650; }
+.preview-notice #chart-interaction-help { font-size: .9375rem; }
+.notice-icon {
+    align-self: start;
+    margin-top: .2rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    color: var(--color-primary);
+    font: bold .875rem/1rem Georgia, serif;
+    text-align: center;
+}
+.preview-notice:has(#chart-status:empty) > :is(.notice-icon, #chart-interaction-help) {
+    display: none;
 }
 
 #chart-preview {
@@ -75,6 +143,40 @@
     margin-top: var(--space-small);
 }
 
+#colors-panel label[for="color-palette"] {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+.contrast-heading,
+#chart-details:not([hidden]) {
+    border-block-start: 1px solid #CAD4DE;
+    margin-block-start: 1.25rem;
+    padding-block-start: 1rem;
+}
+.contrast-result,
+#chart-summary-text:not(:empty) {
+    background: #EFF5FA;
+    border-inline-start: 3px solid var(--color-primary);
+    border-radius: 6px;
+    padding: .875rem 1rem;
+    overflow-wrap: anywhere;
+}
+.contrast-result p {
+    margin: 0;
+}
+.contrast-result p + p {
+    margin-top: .375rem;
+}
+.contrast-result p:first-child,
+#chart-summary-text:not(:empty) {
+    font-weight: 600;
+}
+.contrast-result #contrast-help {
+    font-size: .9375rem;
+}
+#chart-statistics dd {
+    font-variant-numeric: tabular-nums;
+}
 #chart-statistics {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -112,6 +214,13 @@
     .generate-actions > * {
         flex: 0 0 auto;
     }
+}
+
+#chart-details[open] > summary::after {
+    content: "";
+    display: block;
+    margin-top: .75rem;
+    border-top: 1px solid #CAD4DE;
 }
 
 #chart-details-content {
