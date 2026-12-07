@@ -1,0 +1,236 @@
+label > input[type="file"] {
+    display: block;
+    margin-top: var(--space-small);
+}
+
+input[type="file"].has-file {
+    border: 3px solid var(--color-primary);
+}
+
+#chart-type-options,
+#color-vision-options {
+    flex-direction: column;
+    gap: var(--space-middle);
+}
+
+#data-file,
+#next-step {
+    width: 100%;
+}
+
+#file-upload-status,
+#data-input-error {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+    #chart-type-options,
+    #color-vision-options {
+        flex-direction: row;
+    }
+
+    #chart-type-options > label,
+    #color-vision-options > label {
+        flex: 1 1 calc(50% - var(--space-middle));
+    }
+
+    #data-file,
+    #next-step {
+        width: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+    #chart-type-options > label,
+    #color-vision-options > label {
+        flex: 1 1 calc(33.333% - var(--space-middle));
+    }
+}
+
+.data-table-card {
+    min-inline-size: 0;
+}
+
+.data-table-card .data-table-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-small);
+    margin-block-end: var(--space-middle);
+}
+
+.data-table-card .data-table-actions button {
+    min-inline-size: 0;
+    padding-inline: clamp(var(--space-small), 3vw, var(--space-large));
+    overflow-wrap: anywhere;
+}
+
+.data-table-card #data-table {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    border-color: var(--color-card-border);
+    font-family: inherit;
+    font-size: 1rem;
+}
+
+.data-table-card .tabulator-tableholder {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+
+.data-table-card #data-table .cell-error {
+    font-weight: bold;
+    box-shadow: inset 0 0 0 2px var(--color-error);
+    color: var(--color-error);
+}
+
+.data-table-card #data-table .cell-placeholder {
+    font-style: italic;
+    color: var(--color-text-sub);
+}
+
+@media (min-width: 1024px) {
+    .data-table-card .data-table-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.input-page output { display: block; }
+.input-page output:not(:empty), .data-table-card h3 { margin-block: 1rem; }
+#chart-type-help { color: var(--color-text-main); }
+#color-vision-options small { display: block; color: var(--color-text-sub); }
+#chart-type-options label::before {
+    content: "";
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    background: currentColor;
+    mask: var(--chart-icon) center / contain no-repeat;
+}
+#chart-type-options label:has([value="bar"]) { --chart-icon: url("../Design/chart-bar.svg"); }
+#chart-type-options label:has([value="line"]) { --chart-icon: url("../Design/chart-line.svg"); }
+#chart-type-options label:has([value="pie"]) { --chart-icon: url("../Design/chart-pie.svg"); }
+#chart-type-options label:has([value="scatter"]) { --chart-icon: url("../Design/chart-scatter.svg"); }
+#chart-type-options label:has([value="bubble"]) { --chart-icon: url("../Design/chart-bubble.svg"); }
+
+.input-page [role="alert"]:not(:empty)::before { content: "⊗ "; }
+#data-input-warning:not(:empty)::before { content: "⚠ "; }
+#data-input-warning { color: var(--color-text-main); }
+
+/* Input layout. The shared stylesheet supplies the palette and control states. */
+.input-page {
+    max-width: 60rem;
+    overflow-wrap: anywhere;
+}
+.input-page .upload-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-small);
+    padding: var(--space-middle);
+    text-align: center;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.upload-area #data-file {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+}
+.input-page .entry-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+    margin-block: var(--space-middle);
+}
+.entry-divider::before,
+.entry-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--color-card-border);
+}
+.input-page .data-table-actions button {
+    padding-inline: var(--space-small);
+}
+.input-page #chart-type-options,
+.input-page #color-vision-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-small);
+    padding: 0;
+    border: 0;
+}
+.input-page fieldset legend {
+    padding: 0;
+    margin-bottom: var(--space-small);
+}
+.input-page #chart-type-options label {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: .25rem;
+    min-height: 4.5rem;
+    padding-inline: 1.1rem;
+}
+.input-page #chart-type-options input {
+    position: absolute;
+    top: .45rem;
+    left: .45rem;
+}
+.input-page #chart-type-options label::after {
+    position: absolute;
+    top: .2rem;
+    right: .35rem;
+}
+.input-page #chart-type-options label:focus-within {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+.input-page #chart-type-help {
+    display: block;
+    padding-bottom: var(--space-middle);
+    border-bottom: 1px solid var(--color-card-border);
+}
+.input-page #color-vision-options {
+    grid-template-columns: 1fr;
+}
+.input-page #color-vision-options label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 768px) {
+    .input-page #next-step {
+        display: flex;
+        width: fit-content;
+        margin-inline-start: auto;
+    }
+}
+/* Mobile: stack controls that need room for their labels. */
+@media (max-width: 359px) {
+    .input-page #chart-type-options,
+    .input-page .data-table-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .input-page #chart-type-options label {
+        flex-direction: row;
+        min-height: 44px;
+        gap: var(--space-small);
+    }
+}
+
+/* Match the tablet and desktop breakpoints in common.css. */
+@media (min-width: 768px) {
+    .input-page #chart-type-options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .input-page #color-vision-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (min-width: 1024px) {
+    .input-page #chart-type-options {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}

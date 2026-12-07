@@ -1,0 +1,107 @@
+.generate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-middle);
+}
+
+.generate-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-middle);
+    margin-bottom: var(--space-large);
+}
+
+.generate-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+    margin-bottom: var(--space-middle);
+}
+
+.generate-tabs [role="tab"] {
+    flex: 1 1 8rem;
+    padding-inline: var(--space-small);
+    background: var(--color-background);
+    border-color: var(--color-border);
+    color: var(--color-text-main);
+}
+
+.generate-tabs [role="tab"]:hover,
+.generate-tabs [role="tab"][aria-selected="true"] {
+    background: var(--color-surface);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.generate-tabs [role="tab"][aria-selected="true"] {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.generate-panel:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.generate-preview figure,
+.generate-preview > :last-child {
+    margin-bottom: 0;
+}
+
+#high-contrast-help {
+    margin-top: var(--space-small);
+}
+
+#chart-preview {
+    width: 100%;
+    max-width: 100%;
+    height: clamp(18rem, 60vw, 30rem);
+}
+
+#chart-preview canvas,
+#chart-preview svg {
+    max-width: 100%;
+}
+
+#palette-help {
+    margin-top: var(--space-small);
+}
+
+#chart-statistics {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-small) var(--space-middle);
+}
+
+#chart-statistics[hidden] {
+    display: none;
+}
+
+#chart-statistics dt {
+    font-weight: 700;
+}
+
+#chart-statistics dd {
+    margin: 0;
+}
+
+#chart-caption,
+#chart-summary-text,
+#chart-details-content,
+#chart-statistics dd {
+    overflow-wrap: anywhere;
+}
+
+.generate-actions > * {
+    flex: 1 1 100%;
+}
+
+.generate-actions > #generate-chart {
+    margin-inline-start: auto;
+}
+
+@media (min-width: 768px) {
+    .generate-actions > * {
+        flex: 0 0 auto;
+    }
+}
