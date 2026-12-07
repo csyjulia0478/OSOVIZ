@@ -252,21 +252,18 @@ legend {
 
     :is(.card, .sample):hover {
         border-color: var(--color-primary);
+        box-shadow: inset 0 0 0 1px var(--color-primary), var(--shadow-card);
     }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :where(button, .button, .card, .sample) {
-        transition: transform 150ms ease-out;
+    :is(.card, .sample) {
+        box-shadow: inset 0 0 0 1px transparent, var(--shadow-card);
+        transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
     }
 
-    button:not(:disabled):hover,
-    .button:not(:disabled):hover {
-        transform: scale(1.01);
-    }
-
-    :is(.card, .sample):hover {
-        transform: scale(1.002);
+    :where(button, .button) {
+        transition: background-color 140ms ease-out, border-color 140ms ease-out;
     }
 }
 
