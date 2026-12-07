@@ -16,6 +16,19 @@ A palette is offered for a color vision type only when its source states that it
 - All three palettes were also checked with a color vision deficiency simulation [5] and stayed distinguishable.
 - Other candidates (IBM, Viridis, D3 Category10, Tableau 10) were not used because their sources do not clearly state color-blind safety, or their role overlaps with a chosen palette.
 
+## Contrast with the White Background
+
+The Generate page checks each palette color against the white chart background (WCAG 2.2 SC 1.4.11, 3:1 for graphics).
+
+| Palette | Lowest Ratio | Colors Below 3:1 |
+| -- | -- | -- |
+| Okabe-Ito | 1.32:1 (#F0E442) | 3 of 8 |
+| Paul Tol Muted | 1.62:1 (#DDCC77) | 3 of 9 |
+| Cividis | 1.25:1 (#FEE838) | 2 of 6 |
+
+- Every palette has light colors below 3:1, because these palettes keep colors apart by lightness as well as hue.
+- So the palette colors are not changed. Instead, the contrast check suggests high contrast mode, which adds dark #111111 outlines to bars, pie slices, and markers, and darkens light line colors (see [HighContrastGuide.md](HighContrastGuide.md)).
+
 ## References
 
 1. Okabe, M., & Ito, K. (2008). *Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people.* https://jfly.uni-koeln.de/color

@@ -1,159 +1,208 @@
-# OSOVIZ
+# Osoviz
 
-OSOVIZ is a web-based data visualization service that helps creators produce accessible visual materials for people with color vision deficiencies and visual impairments.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](CHANGELOG.md)
 
-It enables users to generate and convert charts using CVD-safe color palettes, high-contrast settings, and automatically generated graph summaries, making visual information easier to distinguish and understand.
+## 1. Introduction and Purpose
 
-## 1. Tech Stack
+**Osoviz** is a web-based chart builder for creators who provide visual materials to people with color vision deficiency (CVD), low vision, or blindness.
 
-- **Frontend:** HTML5, CSS3, JavaScript (ES Modules)
-- **Data Visualization:** Apache ECharts
-- **Data Input:** Tabulator, PapaParse, SheetJS
-- **Accessibility & Color:** chroma.js
-- **Statistics:** simple-statistics
-- **Deployment:** GitHub Pages
+### The Problem
 
-## 2. Features
+Making a chart that these readers can use is hard, because the creator has to think about three things at once:
 
-- Interactive data input and editing
-- CSV and Excel file upload
-- Five visualization types: Bar, Line, Pie, Scatter, Bubble
-- Accessible chart generation and customization
-- CVD-safe color palettes
-- High-contrast visualization
-- Automatic graph summaries and descriptive captions
-- Real-time chart preview
+| What to Consider | What Goes Wrong If It Is Missed |
+| -- | -- |
+| **Color vision deficiency** | Two series in confusable colors (for example, red and green) look the same, so the reader cannot tell which line or bar is which. |
+| **Brightness contrast** | Light colors fade into a white background, so small marks and thin lines disappear for readers with low vision. |
+| **Graph information** | The meaning of a chart lives in the image. A blind reader using a screen reader gets nothing from the picture itself. |
 
-## 3. Collaboration Conventions
+Most creators are not color or accessibility experts, so charts are often made without these in mind, and these readers cannot read or understand them accurately. Red-green color blindness alone affects as many as 8% of men and 0.5% of women of Northern European ancestry ([Wong, 2011](https://doi.org/10.1038/nmeth.1618)).
 
-### 3.1. Issue Convention
+### Our Solution
 
-**Basic Rules**
+Osoviz builds the three answers into chart generation:
 
-- Issue titles must follow the format `[Type] Task Description`.
-- Each issue should clearly describe the task and its acceptance criteria.
-- Assign an appropriate team member to each issue.
-- Use the provided GitHub Issue templates.
+| Problem | Osoviz Feature |
+| -- | -- |
+| Color vision deficiency | **CVD-safe palettes**, offered only for the color vision types their published sources support |
+| Brightness contrast | **High contrast settings** (patterns, line styles, marker shapes, dark outlines, value labels) and a **contrast check** against the WCAG 3:1 guideline |
+| Graph information | **Graph summaries**: a one-sentence summary, key statistics, and a detailed value table, also attached to the chart for screen readers |
 
-**Example**
+The creator only enters data and chooses a chart type and the audience's color vision type. Osoviz draws the chart, and the result can be downloaded as a PNG image.
 
-`[Feat] Implement chart generation`
+## 2. Live Site and Screenshots
 
-### 3.2. Branch Convention
+**Live site:** <!-- 배포 주소 -->
 
-**Naming Rules**
+![Generate page showing a line chart of monthly library visitors for three branches](docs/images/generate-page.png)
 
-- Branch names must follow the format `type/#issue-number-task-description`.
-- Use lowercase English letters and hyphens for the task description.
-- Create a new branch from the latest `main` branch for each task.
+![Line chart in high contrast mode with solid, dashed, and dotted lines, circle, square, and triangle markers, and value labels](docs/images/generate-high-contrast.png)
 
-**Examples**
+## 3. Features and What Makes It Different
 
-- `feat/#12-chart-generation`
-- `fix/#15-palette-error`
-- `docs/#18-update-readme`
-- `chore/#20-project-setup`
+### Features
 
-**Branch Types**
+| Feature | Description |
+| -- | -- |
+| Data input | Type into an editable table, paste data from a spreadsheet, or upload a CSV or Excel file |
+| Input checks | Marks non-number cells and empty cells, and blocks the next step until errors are fixed |
+| Chart types | Bar, Line, Pie, Scatter, Bubble |
+| Color vision types | General, Protanopia, Deuteranopia, Tritanopia |
+| CVD-safe palettes | Okabe-Ito, Paul Tol Muted, Cividis (filtered by the selected color vision type) |
+| Contrast check | Shows the lowest contrast ratio between the palette colors and the white chart background, against the WCAG 3:1 guideline for graphics |
+| High contrast mode | Patterns, line styles, marker shapes, bold outlines, and value labels |
+| Chart summary | One-sentence summary with maximum, minimum, difference, and average |
+| More Details | Chart-specific facts (total, median, change, relationship) and a value table |
+| Interaction | Tooltips on hover or tap, and legend items that show or hide a series |
+| PNG download | Saves the chart preview as a PNG image |
 
-| Type | Description |
-|---|---|
-| `feat` | New feature implementation |
-| `fix` | Bug fixes |
-| `docs` | Documentation updates |
-| `refactor` | Code refactoring |
-| `test` | Adding or updating tests |
-| `style` | UI/CSS changes |
-| `chore` | Project configuration and maintenance |
+### What Makes It Different
 
-The `main` branch is used for stable, reviewed, and deployable code.
+- **Palettes chosen by source.** Each palette is offered only for the color vision types its published source says it supports.
+- **More than color.** High contrast mode adds patterns, line styles, marker shapes, outlines, and value labels, so series can be told apart even in black and white.
+- **Text for every chart.** A short summary and a detailed table describe the chart, so screen reader users and readers who cannot see the colors get the same information.
+- **Contrast is checked, not assumed.** The Generate page shows how each palette color compares with the WCAG 3:1 guideline and suggests high contrast mode when needed.
 
-### 3.3. Commit Convention
+## 4. How to Run and Use
 
-**Basic Rules**
+### 4-1. Run
 
-- Commit messages must follow the format `[type/#issue-number] Description`.
-- Descriptions should clearly summarize the changes in one line.
-- Keep each commit focused on a single logical change.
+- **Online:** Open the live site above. Nothing needs to be installed.
+- **Locally:** Clone this repository and open `index.html` through a local server, such as the VS Code **Live Server** extension. Opening the file directly (`file://`) does not work, because the pages use ES modules. An internet connection is needed to load the libraries from the CDN.
 
-**Examples**
+```bash
+git clone https://github.com/csyjulia0478/osoli-team-homepage.git
+```
 
-- `[feat/#12] Implement chart generation`
-- `[fix/#15] Fix palette selection error`
-- `[docs/#18] Update README`
-- `[init/#20] Set up project structure`
+### 4-2. Use
 
-**Commit Types**
+1. **Home**: Compare the three chart styles and select **Create a chart**.
+2. **Input**: Enter or upload your data. Then choose a chart type and a color vision type, and select **Next**.
+3. **Generate**: The chart is drawn automatically.
+   - **Colors** tab: choose a palette and check the contrast.
+   - **High contrast** tab: turn on high contrast mode.
+   - **Description** tab: read the summary and open **More Details**.
+4. Select **Generate** to download the chart as a PNG image.
 
-| Type | Description |
-|---|---|
-| `feat` | Implement a new feature |
-| `fix` | Fix a bug |
-| `docs` | Update documentation |
-| `refactor` | Refactor existing code |
-| `test` | Add or modify tests |
-| `comment` | Add or update necessary comments |
-| `remove` | Remove files or code |
-| `rename` | Rename files or directories |
-| `init` | Initial project setup |
-| `chore` | Update build settings, dependencies, formatting, or other maintenance tasks |
-| `style` | Update UI or CSS |
+For screenshots, data formats, and error messages, see the [User Guide](docs/UserGuide.md). Sample files are in [`sample-data/`](sample-data/).
 
-### 3.4. Pull Request Convention
+### 4-3. Support and Limits
 
-**Basic Rules**
+- **Data shape:** The first column holds labels and the other columns hold numbers. The first row holds the column names.
+- **Files:** `.csv`, `.xlsx`, `.xls` up to 10 MB. Only the first Excel sheet is read. CSV files can be UTF-8 or EUC-KR.
+- **Column use:** There is no column picker yet.
+  - Bar and Line draw every value column as a series.
+  - Pie uses the first value column (the second column).
+  - Scatter uses the first number column after the label column as X, and each other number column as a Y series.
+  - Bubble works like Scatter, but when there are three or more number columns, the last one sets the bubble size. With only X and Y, Y also sets the size.
+- **Palettes:** Okabe-Ito has 8 colors, Paul Tol Muted 9, and Cividis 6. Colors repeat after that.
+- **Tritanopia:** Only Okabe-Ito is offered, because the other sources do not cover tritanopia.
+- **Patterns:** High contrast patterns and marker shapes repeat after 6 series. A notice is shown on the chart.
+- **Storage:** Data stays in the browser tab. It is not sent to a server and is cleared when the tab is closed.
+- **Internet:** The libraries are loaded from a CDN, so an internet connection is needed.
+- **Language:** The interface and summaries are in English.
 
-- PR titles should match their corresponding Issue titles.
-- Use the provided PR template.
-- Link the related Issue in the PR description.
-- At least **one team member must review and approve** the PR before merging into `main`.
-- Resolve merge conflicts and address required review feedback before merging.
-- Verify that the implemented feature works correctly before requesting a review.
+## 5. Open Source and Tech Stack
 
-**Example**
+| Area | Technology |
+| -- | -- |
+| Frontend | HTML5, CSS3, JavaScript (ES Modules), no build step |
+| Charts | Apache ECharts 5.6.0 |
+| Data input | Tabulator 6.3.0, Papa Parse 5.4.1, SheetJS CE 0.20.3 |
+| Color | chroma.js 2.4.2 |
+| Statistics | simple-statistics 7.8.3 |
+| State | `sessionStorage` (shared between pages, cleared when the tab is closed) |
+| Deployment | GitHub Pages |
 
-PR Title: `[Feat] Implement chart generation`
+All libraries are loaded from a CDN. See [LICENSES.md](docs/LICENSES.md) for their licenses.
 
-Related Issue: `Closes #12`
+## 6. Project Structure
 
-### 3.5. Code Review Convention
+```
+├─ index.html              Home page (intro and style comparison)
+├─ input.html              Data input and chart settings
+├─ generate.html           Chart preview, palette, high contrast, summary, download
+├─ css/
+│  ├─ common.css           Colors, fonts, buttons, cards, header and footer (all pages)
+│  ├─ index.css            Home page layout
+│  ├─ input.css            Input page layout and table styles
+│  ├─ generate.css         Generate page layout, tabs, summary area
+│  └─ contrast.css         Chart area styles in high contrast mode
+├─ js/
+│  ├─ state.js             Shared state saved in sessionStorage
+│  ├─ dataInput.js         Data table, paste, file upload, input checks
+│  ├─ colorSelect.js       Color vision type and palette selection, contrast display
+│  ├─ palettes.js          Palette data and lookup functions
+│  ├─ colorCheck.js        Contrast ratio check (chroma.js)
+│  ├─ chartBuilder.js      Builds the ECharts option (patterns, markers, labels)
+│  ├─ generate.js          Draws the chart, tabs, summary area, PNG download
+│  ├─ caption.js           Chart summary and More Details (simple-statistics)
+│  └─ homeExamples.js      Three example charts on the Home page
+├─ sample-data/            Fictional CSV and Excel files for testing
+├─ Design/                 Design guides, palette research, mockups, chart icons
+├─ docs/                   Contributing rules, user guide, licenses, AI usage
+├─ CHANGELOG.md            Changes in each version
+└─ LICENSE                 MIT License
+```
 
-Use the **Pn Rule** for code review comments.
+### How Data Flows
 
-All review comments should follow the format:
+```
+input.html                         generate.html
+dataInput.js  ──┐                  ┌── colorSelect.js (paletteId)
+colorSelect.js ─┼─► state.js ──────┤
+(cvdType)       │  (sessionStorage)└── generate.js
+chart type   ───┘                        ├─ palettes.js   → colors
+                                         ├─ chartBuilder.js → ECharts option
+                                         ├─ caption.js    → summary (reads the option)
+                                         └─ ECharts       → chart, PNG
+```
 
-`P{n}: Review Comment`
+The summary is made from the chart option itself, so the text always matches what is drawn.
 
-| Priority | Description | Recommended Action |
-|---|---|---|
-| P1 | Must be addressed | Request changes |
-| P2 | Strongly recommended | Request changes |
-| P3 | Recommended to address | Comment |
-| P4 | Optional improvement | Approve |
-| P5 | Minor suggestion | Approve |
+## 7. Team and Contributions
 
-**Examples**
+| Role | Name | Main Work |
+| -- | -- | -- |
+| 1 · PM, Git & Integration | 조서연 | Registered the functional and non-functional requirements as GitHub Issues and wrote the completion criteria for each feature. Set up the repository, branch rules, and PR template, reviewed and merged PRs, resolved conflicts, and deployed to GitHub Pages. Wrote `state.js` (data shared between pages) and `generate.js` (combines the chart, colors, high contrast, and summary, FR-07). Tested every combination of chart type × color vision type × high contrast and checked browser support (NFR-01). |
+| 2 · UI & Design | 강현지 | Defined the design guide (colors, fonts, spacing, buttons, inputs, cards) and three screen mockups. Defined the high contrast rules (patterns, border widths, value label sizes) and wrote `contrast.css`. Designed the caption, tooltip, and highlight, the five chart type icons, and the error messages. Checked visual accessibility (4.5:1 text contrast, text size, focus indicators). |
+| 3 · Frontend (HTML/CSS) | 김예현 | Built the markup of the three pages, `common.css`, and the Home page. Built the chart type options, color vision radios, palette dropdown, and upload area. Built the caption area with `<figcaption>` and `<details>` for "More Details", and the real-time preview (FR-13). Fixed keyboard (Tab) order and label connections after Lighthouse and axe checks. |
+| 4 · Frontend (JavaScript), Charts | 양다솜 | Built the five ECharts chart types in `chartBuilder.js` (bar, line, pie, scatter, bubble) and applied the high contrast rules (patterns, borders, value labels). Added data checks and messages for each chart type, multi-series handling, and chart interaction: tooltips, highlight, and legend toggle (FR-12). |
+| 5 · Frontend (JavaScript), Data Input | 김민혜 | Built the data table in `dataInput.js` with Tabulator: adding and deleting rows and columns, renaming columns, number checks, empty cell warnings, and saving to state. Added paste with Papa Parse, CSV and Excel upload with SheetJS (FR-09), and upload error handling (empty sheet, non-number values, large files). |
+| 6 · Content & Data | 조수민 | Researched CVD-safe palettes by color vision type with sources and wrote `palettes.js`. Built color vision type selection (FR-03), palettes by type (FR-04), and the chroma.js contrast check (`colorSelect.js`, `colorCheck.js`). Wrote the chart summary and "More Details" with simple-statistics (`caption.js`, FR-10, FR-11), the sample data, and the project documents. |
 
-- `P1: Please fix this issue before merging.`
-- `P2: Consider adding validation for empty input data.`
-- `P3: It would be better to extract this logic into a separate function.`
-- `P4: You could simplify this condition for readability.`
-- `P5: Minor naming suggestion.`
+## 8. Documents and Contributing
 
-## 4. Development Workflow
+### How to Contribute
 
-1. Create or select a GitHub Issue.
-2. Create a feature branch from the latest `main`.
-3. Implement the assigned task.
-4. Commit changes following the commit convention.
-5. Push the branch and create a Pull Request.
-6. Request a code review from at least one team member.
-7. Address required feedback and resolve conflicts.
-8. Merge the approved PR into `main`.
-9. Verify the merged changes.
+1. Open an issue with a template. The title follows `[Type] Task Description`, for example `[Feat] Implement chart generation`.
+2. Create a branch from the latest `main`: `type/#issue-number-description` (for example `feat/#12-chart-generation`).
+3. Commit with `[type/#issue-number] Description` (for example `[feat/#12] Implement chart generation`).
+4. Open a pull request with the PR template and `Closes #12`. At least one team member must approve before merging.
+5. Review comments use the Pn rule (`P1` must be fixed … `P5` minor suggestion).
 
-## 5. Deployment
+Check that your change works through a local server before requesting a review.
 
-The project will be deployed using GitHub Pages.
+See the [Contributing Guide](docs/CONTRIBUTING.md) for the full rules.
 
-Only reviewed and approved changes should be merged into `main` for deployment.
+### Documents
+
+| Document | Contents |
+| -- | -- |
+| [User Guide](docs/UserGuide.md) | How to use each page, data formats, error messages |
+| [Contributing](docs/CONTRIBUTING.md) | Issue, branch, commit, PR, code review, and release rules |
+| [Changelog](CHANGELOG.md) | Changes in each version |
+| [Licenses](docs/LICENSES.md) | Open source libraries and palette sources |
+| [AI Usage](docs/AI-Usage.md) | How the team used AI tools |
+| [Design Guide](Design/DesignGuide.md) | Colors, fonts, spacing, components |
+| [Detail Design Guide](Design/DetailDesignGuide.md) | Tooltip, highlight, legend, summary area, chart icons |
+| [Error Design Guide](Design/ErrorDesignGuide.md) | Error, warning, and status messages |
+| [High Contrast Guide](Design/HighContrastGuide.md) | Patterns, line styles, markers, labels |
+| [Palette Research](Design/PaletteResearch.md) | Palette selection rule and sources |
+
+## 9. License
+
+Osoviz is released under the [MIT License](LICENSE). Copyright (c) 2026 Team Osoli.
+
+The open source libraries used by Osoviz keep their own licenses (Apache-2.0, MIT, BSD-3-Clause, ISC). See [LICENSES.md](docs/LICENSES.md) for each library, its copyright notice, and the sources of the color palettes.
