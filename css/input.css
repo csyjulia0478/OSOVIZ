@@ -180,7 +180,7 @@ input[type="file"].has-file {
 
 /* Input layout. The shared stylesheet supplies the palette and control states. */
 .input-page {
-    max-width: 60rem;
+    max-width: var(--page-max-width, 60rem);
     overflow-wrap: anywhere;
 }
 .input-page > .card > h2 {

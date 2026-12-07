@@ -102,10 +102,9 @@ header .site-logo {
 
 header nav {
     display: flex;
-    flex-direction: column;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-small);
+    gap: var(--space-middle);
 }
 
 header nav a {
@@ -133,7 +132,7 @@ main {
     font-size: 1rem;
     font-weight: 400;
     width: 100%;
-    max-width: 1100px;
+    max-width: var(--page-max-width, 1100px);
     margin: 0 auto;
     padding: var(--space-middle);
 }
@@ -373,10 +372,9 @@ textarea[aria-invalid="true"] {
 
 footer {
     background-color: var(--color-background);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem var(--space-middle);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .375rem;
     padding: var(--space-middle);
     border-top: 1px solid var(--color-card-border);
     color: var(--color-text-sub);
@@ -389,8 +387,9 @@ footer p {
 }
 
 footer > p:last-child {
-    margin-inline-start: auto;
-    text-align: end;
+    text-wrap: balance;
+    font-size: .9375rem;
+    line-height: 1.45;
 }
 
 img,
@@ -407,11 +406,6 @@ video {
         padding: var(--space-middle) var(--space-large);
     }
 
-    header nav {
-        flex-direction: row;
-        gap: var(--space-middle);
-    }
-
     main {
         padding: var(--space-large);
     }
@@ -422,7 +416,19 @@ video {
     }
 
     footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: .25rem var(--space-middle);
         padding: var(--space-middle) var(--space-large);
+    }
+
+    footer > p:last-child {
+        margin-inline-start: auto;
+        text-align: end;
+        text-wrap: wrap;
+        font-size: inherit;
+        line-height: inherit;
     }
 }
 
@@ -445,6 +451,13 @@ video {
     }
 }
 
-@media (max-width: 767px) {
-    header nav { flex-direction: row; gap: 1rem; }
+/* Grow the work area gradually on wide desktop screens. */
+@media (min-width: 80rem) {
+    main {
+        --page-max-width: min(100rem, calc(1100px + (100vw - 80rem) * .75));
+    }
+
+    main.input-page {
+        --page-max-width: min(90rem, calc(60rem + (100vw - 80rem) * .75));
+    }
 }

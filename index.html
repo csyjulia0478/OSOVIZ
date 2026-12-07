@@ -22,9 +22,16 @@
 
     <main class="home-page">
         <section class="home-intro">
-            <h1>Create charts people can read in more than one way</h1>
-            <p>Turn your data into a chart with a color vision palette, visual cues, and a written summary.</p>
-            <a id="start-input" class="button" href="input.html">Create a chart</a>
+            <div class="intro-copy">
+                <h1><span>Create charts that work</span> <span>for readers</span> <span>with color vision deficiency</span></h1>
+                <p>Start with your data. Choose a palette for your audience, add patterns, and generate a text summary.</p>
+                <a id="start-input" class="button" href="input.html">Create a chart</a>
+            </div>
+            <ul class="chart-gallery" aria-label="Example chart types">
+                <li><div class="chart-art bar-art" aria-hidden="true"><i></i><i></i><i></i></div>Bar chart</li>
+                <li><div class="chart-art pie-art" aria-hidden="true"></div>Pie chart</li>
+                <li><div class="chart-art bubble-art" aria-hidden="true"></div>Bubble chart</li>
+            </ul>
         </section>
         <section>
             <h2>Compare chart styles</h2>
@@ -47,8 +54,8 @@
         <section>
             <h2>What Osoviz does</h2>
             <div class="home-grid home-features">
-                <section class="card"><h3>Color vision palettes</h3><p>Choose a palette that helps your audience tell categories apart.</p></section>
-                <section class="card"><h3>High contrast</h3><p>Use patterns, outlines, and markers to distinguish data by shape.</p></section>
+                <section class="card"><h3>Color palettes</h3><p>Choose a palette that helps your audience tell categories apart.</p></section>
+                <section class="card"><h3>Contrast check</h3><p>Check how clearly each palette color stands out against the white chart background.</p></section>
                 <section class="card"><h3>Text summaries</h3><p>Read the highest value, the lowest value, and the difference in words.</p></section>
             </div>
         </section>
