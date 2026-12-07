@@ -47,7 +47,8 @@ function toNumber(v) {
   let s = String(v).trim().replace(/%$/, '');
   if (/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
   if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
-  return Number(s);
+  const number = Number(s);
+  return Number.isFinite(number) ? number : null;
 }
 
 // HTML 특수문자 치환
@@ -60,9 +61,14 @@ const defaultHeader = (i) => (i === 0 ? 'Label' : `Series ${i}`);
 /* ---------- 메시지 ---------- */
 
 // 메시지 영역 출력 (최대 6줄)
-function render(node, lines) {
+function render(node, lines, label = '') {
   node.replaceChildren();
   const list = Array.isArray(lines) ? lines : lines ? [lines] : [];
+  if (list.length && label) {
+    const prefix = document.createElement('strong');
+    prefix.textContent = label + ': ';
+    node.append(prefix);
+  }
   list.slice(0, MAX_LINES).forEach((t, i) => {
     if (i) node.append(document.createElement('br'));
     node.append(t);
@@ -74,10 +80,10 @@ function render(node, lines) {
 
 // 메시지 종류: 안내 / 오류 / 경고
 const showStatus = (lines) => render(el.status, lines);
-const showError = (lines) => render(el.error, lines);
-const showWarning = (lines) => render(el.warning, lines);
+const showError = (lines) => render(el.error, lines, 'Error');
+const showWarning = (lines) => render(el.warning, lines, 'Warning');
 const showFileStatus = (lines) => render(el.fileStatus, lines);
-const showFileError = (lines) => render(el.fileError, lines);
+const showFileError = (lines) => render(el.fileError, lines, 'Error');
 
 // 메시지를 표시할 위치: 표 아래 / 파일 업로드 영역
 const tableOut = { status: showStatus, error: showError };
@@ -96,7 +102,7 @@ function fail(message, out = tableOut) {
 
 /* ---------- 표 ---------- */
 
-// 셀 표시 (빈 칸 / ⚠ 오류 / 정상)
+// 셀 표시 (빈 칸 / ⊗ 오류 / 정상)
 function makeFormatter(isValueCol) {
   return (cell) => {
     const v = cell.getValue();
@@ -108,7 +114,7 @@ function makeFormatter(isValueCol) {
     }
     if (isValueCol && toNumber(v) === null) {
       node.classList.add('cell-error');
-      return '⚠ ' + escapeHtml(v);
+      return '⊗ ' + escapeHtml(v);
     }
     return escapeHtml(v);
   };
@@ -139,15 +145,32 @@ function buildColumns(headers) {
 const dataColumns = () => table.getColumns().filter((c) => /^c\d+$/.test(c.getField() || ''));
 
 // 표 전체 교체 (열 이름 + 행)
-function setTable(headers, rows) {
+async function setTable(headers, rows) {
+  const records = rows.map(row => {
+    const record = {};
+    headers.forEach((_, index) => { record['c' + index] = row[index] ?? ''; });
+    return record;
+  });
+
+  // 열만 교체된 중간 상태를 렌더링하지 않도록 열과 행을 한 번에 전달한다.
+  if (table) table.destroy();
   colCounter = headers.length;
   lastCol = null;
-  table.setColumns(buildColumns(headers));
-  return table.setData(rows.map((r) => {
-    const o = {};
-    headers.forEach((_, i) => { o['c' + i] = r[i] === undefined ? '' : r[i]; });
-    return o;
-  }));
+  table = new Tabulator(el.tableEl, {
+    data: records,
+    columns: buildColumns(headers),
+    layout: 'fitDataStretch',
+    autoResize: false,
+    maxHeight: '420px',
+    selectableRows: 'highlight',
+    placeholder: false
+  });
+  await new Promise((resolve) => table.on('tableBuilt', resolve));
+
+  table.on('cellClick', (e, cell) => {
+    const col = cell.getColumn();
+    if (/^c\d+$/.test(col.getField() || '')) lastCol = col;
+  });
 }
 
 /* ---------- 검증 / 저장 ---------- */
@@ -166,18 +189,22 @@ function check() {
     if (raw.every(isEmpty)) return;
     rows.push(raw.map((v, c) => {
       if (isEmpty(v)) {
-        warnings.push(`Warning: row ${r + 1}, "${columns[c]}" is empty.`);
+        warnings.push(`Row ${r + 1}, "${columns[c]}" is empty.`);
         return '';
       }
       if (c === 0) return String(v).trim();
       const n = toNumber(v);
-      if (n === null) errors.push(`Row ${r + 1}, "${columns[c]}": "${String(v).slice(0, 20)}" is not a number.`);
+      if (n === null) errors.push(`Row ${r + 1}, "${columns[c]}": "${String(v).slice(0, 20)}" is not a number. Enter a number or leave it empty.`);
       return n === null ? String(v) : n;
     }));
   });
 
   if (columns.length < 2) errors.push('At least one number column is required.');
-  if (rows.length === 0) errors.push('There is no data to use.');
+  if (rows.length === 0) {
+    errors.push('Enter a row of data or upload a file.');
+  } else if (!rows.some(row => row.slice(1).some(Number.isFinite))) {
+    errors.push('Enter at least one numeric value in a value column.');
+  }
   return { columns, rows, errors, warnings };
 }
 
@@ -238,7 +265,7 @@ async function applyMatrix(matrix, sourceName, out = tableOut) {
   showWarning(result.warnings);
   out.status(
     result.errors.length
-      ? `${sourceName} was loaded, but some values are not numbers. Please fix them in the table.`
+      ? `${sourceName} was loaded, with issues. Check the messages below the table.`
       : `${sourceName} was loaded. Check the table, then choose Next.`
   );
 }
@@ -250,6 +277,7 @@ async function parsePastedText(text) {
   const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   const cfg = { skipEmptyLines: 'greedy' };
   if (clean.includes('\t')) cfg.delimiter = '\t';
+  if (typeof Papa === 'undefined') return fail('The paste reader did not load. Reload the page or type directly into the table.');
   const res = Papa.parse(clean, cfg);
   // 구분자를 못 찾는 경우(열 1개)는 아래 열 개수 검사에서 안내하므로 제외
   const errors = res.errors.filter((e) => e.code !== 'UndetectableDelimiter');
@@ -280,13 +308,16 @@ async function loadFile(file) {
   clearMessages();
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (!['csv', 'xlsx', 'xls'].includes(ext)) return fail('Only .csv, .xlsx and .xls files are supported.', fileOut);
-  if (file.size === 0) return fail('The file is empty.', fileOut);
+  if (file.size === 0) return fail('The file is empty. Choose a file with headings and at least one data row.', fileOut);
   if (file.size > MAX_FILE_MB * 1024 * 1024) {
     return fail(`The file is too large. The limit is ${MAX_FILE_MB} MB.`, fileOut);
   }
 
   showFileStatus('Loading the file…');
   try {
+    if (typeof XLSX === 'undefined') {
+      return fail('The file reader did not load. Reload the page and try again.', fileOut);
+    }
     const buf = await file.arrayBuffer();
     const wb = ext === 'csv'
       ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true })
@@ -297,7 +328,7 @@ async function loadFile(file) {
     return await applyMatrix(matrix, file.name, fileOut);
   } catch (err) {
     console.error('[dataInput] failed to read file', err);
-    return fail('The file could not be read. It may be damaged or password-protected.', fileOut);
+    return fail('The file could not be read. Open it on your computer, save a new copy, and try again.', fileOut);
   }
 }
 
@@ -332,12 +363,35 @@ function buildControls() {
 
 // 행·열 버튼, Next 이벤트 연결
 function bindEvents() {
-  el.addRow.addEventListener('click', () => table.addRow({}, false));
+  // 마지막 데이터 셀에서만 Tabulator의 셀 이동을 마치고 차트 설정으로 이동한다.
+  el.tableEl.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const cell = event.target.closest('.tabulator-cell');
+    if (!cell) return;
+    const lastRow = table.getRows('active').at(-1);
+    const lastColumn = dataColumns().at(-1);
+    if (!lastRow || !lastColumn) return;
+    const lastCell = lastRow.getCell(lastColumn.getField());
+    if (!lastCell || cell !== lastCell.getElement()) return;
 
-  el.deleteRow.addEventListener('click', () => {
+    const chartType = document.querySelector('#chart-type-options input:checked')
+      || document.querySelector('#chart-type-options input');
+    if (!chartType) return;
+    event.preventDefault();
+    event.stopPropagation();
+    chartType.focus();
+  }, true);
+
+  el.addRow.addEventListener('click', () => {
+    showStatus('');
+    table.addRow({}, false);
+  });
+
+  el.deleteRow.addEventListener('click', async () => {
     const selected = table.getSelectedRows();
     if (!selected.length) return showStatus('Check the rows you want to delete first.');
-    selected.forEach((r) => r.delete());
+    await Promise.all(selected.map(row => row.delete()));
+    if (!table.getDataCount()) showStatus('Click Add row to start entering data.');
   });
 
   el.addCol.addEventListener('click', () => {
@@ -352,10 +406,17 @@ function bindEvents() {
     lastCol = null;
   });
 
-  table.on('cellClick', (e, cell) => {
-    const col = cell.getColumn();
-    if (/^c\d+$/.test(col.getField() || '')) lastCol = col;
-  });
+  let importing = false;
+  async function replaceInput(read) {
+    if (importing || !confirmReplace()) return false;
+    importing = true;
+    try {
+      await read();
+      return true;
+    } finally {
+      importing = false;
+    }
+  }
 
   // 파일 선택
   if (el.file) {
@@ -364,8 +425,7 @@ function bindEvents() {
     el.file.addEventListener('change', async () => {
       const file = el.file.files[0];
       if (!file) return;
-      if (confirmReplace()) await loadFile(file);
-      else el.file.value = '';
+      if (!await replaceInput(() => loadFile(file))) el.file.value = '';
     });
   }
 
@@ -375,26 +435,42 @@ function bindEvents() {
     const text = e.clipboardData.getData('text');
     if (isEmpty(text)) return;
     e.preventDefault();
-    if (confirmReplace()) await parsePastedText(text);
+    await replaceInput(() => parsePastedText(text));
   });
 
-  if (el.next) {
-    el.next.addEventListener('click', (e) => {
-      if (saveData()) return;
-      e.preventDefault();
-      el.error.setAttribute('tabindex', '-1');
-      el.error.focus();
-    });
-  }
+  el.next?.addEventListener('click', (event) => {
+    if (saveData()) return;
+    event.preventDefault();
+    el.error.setAttribute('tabindex', '-1');
+    el.error.focus();
+  });
 
+  const generateLink = document.querySelector('header nav a[href="generate.html"]');
+  generateLink?.addEventListener('click', () => {
+    const { columns, rows, errors } = check();
+    if (errors.length === 0) updateState({ data: { columns, rows } });
+  });
+}
+
+function bindChartType() {
   const chartTypeInputs = document.querySelectorAll('input[name="chart-type"]');
   const savedChartType = getState().chartType;
+  const help = document.getElementById('chart-type-help');
+  const descriptions = {
+    bar: 'Compare categories. Use labels in the first column and numbers in the remaining columns.',
+    line: 'Show change over time. Put dates or ordered labels first, followed by numeric values.',
+    pie: 'Show parts of a whole. Use labels and a non-negative value column with at least one positive value.',
+    scatter: 'Explore a relationship. Enter X and Y numbers in the same row. You can place a label column before them.',
+    bubble: 'Compare position and size. Use labels, X, Y, and a non-negative size. With only X and Y, Y also sets the size.'
+  };
+  help.textContent = descriptions[savedChartType] || '';
 
   chartTypeInputs.forEach(input => {
     input.checked = input.value === savedChartType;
 
     input.addEventListener('change', () => {
       updateState({ chartType: input.value });
+      help.textContent = descriptions[input.value];
     });
   });
 }
@@ -403,9 +479,6 @@ function bindEvents() {
 
 // 시작 (표 생성, 저장된 데이터 복원)
 export async function initDataInput() {
-  if (typeof Tabulator === 'undefined' || typeof Papa === 'undefined' || typeof XLSX === 'undefined') {
-    throw new Error('dataInput.js: load Tabulator, PapaParse and SheetJS before this module.');
-  }
   el.help = document.getElementById('data-input-help');
   el.next = document.getElementById('next-step');
   el.file = document.getElementById('data-file');
@@ -413,24 +486,34 @@ export async function initDataInput() {
     throw new Error('dataInput.js: required elements are missing in the page.');
   }
 
+  bindChartType();
   buildControls();
   // 파일 업로드 영역의 안내/오류 자리 (마크업에 없으면 표 아래에 표시)
   el.fileStatus = document.getElementById('file-upload-status') || el.status;
   el.fileError = document.getElementById('data-input-error') || el.error;
 
-  table = new Tabulator(el.tableEl, {
-    data: [],
-    columns: buildColumns([defaultHeader(0), defaultHeader(1)]),
-    layout: 'fitDataStretch',
-    maxHeight: '420px',
-    selectableRows: 'highlight',
-    placeholder: 'Click "Add row" to start entering data.'
-  });
-  await new Promise((resolve) => table.on('tableBuilt', resolve));
+  if (typeof Tabulator === 'undefined') {
+    showError('The table editor did not load. Check your connection and reload the page.');
+    for (const control of [el.addRow, el.deleteRow, el.addCol, el.deleteCol, el.file]) {
+      if (control) control.disabled = true;
+    }
+    return;
+  }
 
   const saved = getState().data;
   if (saved && saved.columns.length >= 2) await setTable(saved.columns, saved.rows);
   else await setTable([defaultHeader(0), defaultHeader(1)], [[], [], []]);
+
+  // 행 수에 따라 바뀌는 표 높이는 무시하고, 바깥 영역의 폭이 달라질 때만 다시 그린다.
+  const container = el.tableEl.parentElement;
+  let previousWidth = container.getBoundingClientRect().width;
+  const observer = new ResizeObserver(() => {
+    const width = container.getBoundingClientRect().width;
+    if (width === previousWidth) return;
+    previousWidth = width;
+    if (width > 0) table.redraw();
+  });
+  observer.observe(container);
 
   bindEvents();
 }

@@ -7,6 +7,7 @@
     <title>Osoviz - Input</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css">
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/input-layout.css">
     <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -15,7 +16,7 @@
 <body>
 
     <header>
-        <p>Osoviz</p>
+        <a class="site-logo" href="index.html">Osoviz</a>
         <nav>
             <a href="index.html">Home</a>
             <a href="input.html" aria-current="page">Input</a>
@@ -24,40 +25,39 @@
     </header>
 
 
-    <main>
+    <main class="input-page">
 
         <h1>Data Input</h1>
 
-        <section class="card data-table-card">
-            <h2 id="data-table-heading">Data Table</h2>
-
-            <p id="data-input-help">Edit cells directly. Scroll within the table to see additional columns.</p>
-            <div class="data-table-actions">
-                <button id="add-row" type="button" class="button-secondary">Add row</button>
-                <button id="delete-row" type="button" class="button-secondary">Delete rows</button>
-                <button id="add-column" type="button" class="button-secondary">Add column</button>
-                <button id="delete-column" type="button" class="button-secondary">Delete column</button>
-            </div>
-            <div id="data-table" aria-labelledby="data-table-heading" aria-describedby="data-input-help"></div>
-        </section>
-
-        <!--차트 업로드-->
+        <p>Enter or upload your data, then choose how to display it.</p>
         <section class="card">
-            <h2>File Upload</h2>
-
-            <label>
-                Choose a CSV or Excel file:
+            <h2>01. Enter your data</h2>
+            <h3>File upload</h3>
+            <label class="upload-area">
+                <strong>Choose a CSV or Excel file</strong>
+                <small>CSV, XLSX, XLS · Up to 10 MB</small>
                 <input id="data-file" name="data-file" type="file" accept=".csv,.xlsx,.xls">
             </label>
-            <p id="file-upload-status" role="status"></p>
+            <p class="sub-text">The first row supplies the column headings. For Excel, only the first sheet is used.</p>
+            <output id="file-upload-status" for="data-file"></output>
             <p id="data-input-error" role="alert"></p>
-
+            <p class="entry-divider">or enter data manually</p>
+            <div class="data-table-card">
+                <h3 id="data-table-heading">Data table</h3>
+                <p id="data-input-help">Edit a cell or column heading directly. Check rows to delete them, or click a cell to select its column for deletion. To replace the table, paste spreadsheet data while outside an editing field.</p>
+                <div class="data-table-actions">
+                    <button id="add-row" type="button" class="button-secondary">Add row</button>
+                    <button id="delete-row" type="button" class="button-secondary">Delete selected rows</button>
+                    <button id="add-column" type="button" class="button-secondary">Add column</button>
+                    <button id="delete-column" type="button" class="button-secondary">Delete selected column</button>
+                </div>
+                <div id="data-table" aria-labelledby="data-table-heading" aria-describedby="data-input-help"></div>
+            </div>
         </section>
-
 
         <!--차트타입 선택-->
         <section class="card">
-            <h2>Chart Type</h2>
+            <h2>02. Choose chart settings</h2>
 
             <fieldset id="chart-type-options">
                 <legend>Select a chart type</legend>
@@ -88,34 +88,32 @@
                 </label>
 
             </fieldset>
-        </section>
+            <output id="chart-type-help"></output>
 
 
-        <!--색약유형 선택-->
-        <section class="card">
-            <h2>Color Vision Type</h2>
+            <p>Choose the color vision type of your audience. If you are unsure, choose General.</p>
 
             <fieldset id="color-vision-options">
                 <legend>Select a color vision type</legend>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="general">
-                    General
+                    <span>General<small>General audience</small></span>
                 </label>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="protanopia">
-                    Protanopia
+                    <span>Protanopia<small>Red–green deficiency (red-sensitive cones)</small></span>
                 </label>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="deuteranopia">
-                    Deuteranopia
+                    <span>Deuteranopia<small>Red–green deficiency (green-sensitive cones)</small></span>
                 </label>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="tritanopia">
-                    Tritanopia
+                    <span>Tritanopia<small>Blue–yellow deficiency (blue-sensitive cones)</small></span>
                 </label>
 
             </fieldset>
@@ -127,7 +125,9 @@
 
 
     <footer>
-        <p>Osoviz</p>
+        <p><strong>Osoviz</strong> &middot; Accessible chart builder</p>
+        <p>Team Osoli &middot; Open Source Software Platform project</p>
+        <p><a href="sample-data/library-visitors.csv" download>Download sample data (CSV)</a></p>
     </footer>
 
     <script type="module" src="js/colorSelect.js"></script>
