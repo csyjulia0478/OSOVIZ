@@ -169,7 +169,7 @@ function renderStatistics(summary) {
   });
 }
 
-function renderDetails(details) {
+function renderDetails(details, rankedValues) {
   if (!ui.details || !ui.detailsContent) return;
 
   const lines = Array.isArray(details)
@@ -181,13 +181,36 @@ function renderDetails(details) {
   ui.details.hidden = lines.length === 0;
   ui.detailsContent.replaceChildren();
 
-  lines.forEach((line, index) => {
-    if (index > 0) {
-      ui.detailsContent.appendChild(document.createElement("br"));
+  if (rankedValues?.length && lines.length) {
+    const overview = document.createElement("p");
+    overview.textContent = lines[0];
+    const table = document.createElement("table");
+    table.createCaption().textContent = `Highest values first (${rankedValues.length} shown)`;
+    const header = table.createTHead().insertRow();
+    for (const title of ["Item", "Value"]) {
+      const cell = document.createElement("th");
+      cell.scope = "col";
+      cell.textContent = title;
+      header.append(cell);
     }
+    const body = table.createTBody();
+    for (const [label, value] of rankedValues) {
+      const row = body.insertRow();
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = label;
+      row.append(name);
+      row.insertCell().textContent = value;
+    }
+    ui.detailsContent.append(overview, table);
+    return;
+  }
 
-    ui.detailsContent.appendChild(document.createTextNode(line));
-  });
+  for (const line of lines) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = line;
+    ui.detailsContent.append(paragraph);
+  }
 }
 
 function renderSummary(summary, state, option) {
@@ -209,7 +232,7 @@ function renderSummary(summary, state, option) {
   }
 
   renderStatistics(summary);
-  renderDetails(summary?.details);
+  renderDetails(summary?.details, summary?.rankedValues);
 
   return short;
 }

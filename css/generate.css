@@ -113,3 +113,31 @@
         flex: 0 0 auto;
     }
 }
+
+#chart-details-content {
+    margin-block-start: var(--space-middle);
+}
+#chart-details-content table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+#chart-details-content caption {
+    text-align: start;
+    font-weight: 600;
+    margin-bottom: var(--space-small);
+}
+#chart-details-content :is(th, td) {
+    padding: .375rem .5rem;
+    border-bottom: 1px solid var(--color-card-border);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+#chart-details-content tbody th {
+    font-weight: 400;
+}
+#chart-details-content tr > :last-child {
+    width: 35%;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}

@@ -179,8 +179,8 @@ function describeDistribution(items, fmt) {
   const values = items.map(item => item.value);
   const average = mean(values);
   const above = values.filter(value => clean(value) > clean(average)).length;
-  return `${count(items.length, "item")}, total ${fmt.value(sum(values))}, median ${fmt.stat(median(values))}; ` +
-    `${above} of ${items.length} above the average.`;
+  return `Total: ${fmt.value(sum(values))} across ${count(items.length, "item")}. Median: ${fmt.stat(median(values))}. ` +
+    `${above} of ${items.length} values are above average.`;
 }
 
 // 막대: 상위 3개 (3위와 같은 값이 더 있으면 함께 나열)
@@ -368,6 +368,10 @@ export function summarize(state, option) {
   return {
     short,
     details: getDetails(type, series, xName, sizeName, fmt),
+    rankedValues: type === "bar" && !multiple
+      ? [...allItems].sort((a, b) => b.value - a.value).slice(0, MAX_LISTED)
+          .map(item => [item.label, fmt.value(item.value)])
+      : null,
     stats: {
       maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
       minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,
