@@ -131,19 +131,50 @@ function getStats(items) {
   };
 }
 
-function describe(stats, seriesName, fmt) {
-  const lead = seriesName ? `${seriesName}: ` : "";
+function describeChart(type, series, overall, fmt, xName) {
+  const high = overall.highest;
+  if (type === "pie") {
+    const items = series[0].items;
+    const total = sum(items.map(item => item.value));
+    if (total > 0) {
+      const share = fmt.share(high.value / total * 100);
+      const value = fmt.value(high.value);
+      if (overall.count === 1) return `${high.labels} accounts for 100% of the total (${value}).`;
+      if (overall.same) return `All ${overall.count} slices have the same share: ${share} each (${value} each).`;
+      const tied = items.filter(item => clean(item.value) === clean(high.value)).length > 1;
+      if (tied) return `Tied for the largest share at ${share} each (${value} each): ${high.labels}.`;
+      return `${high.labels} has the largest share at ${share} of the total (${value}).`;
+    }
+  }
+  if (overall.count === 1) return `The only value is ${fmt.value(high.value)} (${high.labels}).`;
+  if (overall.same) return `All ${overall.count} values are ${fmt.value(high.value)}.`;
+  if (series.length > 1) {
+    return `The highest value across series is ${fmt.value(high.value)} (${high.labels}).`;
+  }
 
-  if (stats.count === 1) {
-    return `${lead}The only value is ${fmt.value(stats.highest.value)} (${stats.highest.labels}).`;
+  const { name, items } = series[0];
+  if (type === "line") {
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (clean(first.value) === clean(last.value)) {
+      return `The line starts and ends at ${fmt.value(first.value)}, with changes in between.`;
+    }
+    const direction = last.value > first.value ? "rose" : "fell";
+    return `The value ${direction} from ${fmt.value(first.value)} (${first.label}) to ${fmt.value(last.value)} (${last.label}).`;
   }
-  if (stats.same) {
-    return `${lead}All ${stats.count} values are ${fmt.value(stats.highest.value)}.`;
+  if (type === "scatter" || type === "bubble") {
+    const xs = items.map(item => item.xValue);
+    if (items.length >= 3 && !allSame(xs)) {
+      const r = sampleCorrelation(xs, items.map(item => item.value));
+      if (Number.isFinite(r)) return `${xName || "X"} and ${name || "Y"} show ${describeRelationship(r)}.`;
+    }
+    return `The highest Y value is ${fmt.value(high.value)} (${high.labels}).`;
   }
-  return `${lead}The highest value is ${fmt.value(stats.highest.value)} (${stats.highest.labels}), ` +
-    `the lowest is ${fmt.value(stats.lowest.value)} (${stats.lowest.labels}), ` +
-    `the difference is ${fmt.value(stats.difference)}, ` +
-    `and the average is ${fmt.stat(stats.average)}.`;
+
+  const leaders = items.filter(item => clean(item.value) === clean(high.value));
+  if (leaders.length > 1) return `Tied for highest at ${fmt.value(high.value)}: ${high.labels}.`;
+  const second = max(items.filter(item => clean(item.value) < clean(high.value)).map(item => item.value));
+  return `${high.labels} has the highest value (${fmt.value(high.value)}), followed by ${labelsOf(items, second)} (${fmt.value(second)}).`;
 }
 
 // 계산 오차 제거 (0.30000000000000004 → 0.3, 0.1이 7개인 평균 0.09999999999999999 → 0.1)
@@ -297,10 +328,6 @@ export function summarize(state, option) {
     });
   }
 
-  const short = series
-    .map(s => describe(getStats(s.items), multiple ? s.name : "", fmt))
-    .join(" ");
-
   const overall = getStats(series.flatMap(s =>
     s.items.map(item => ({
       label: multiple ? `${item.label} in ${s.name}` : item.label,
@@ -333,14 +360,26 @@ export function summarize(state, option) {
     ];
   });
   if (comparison) details.push(comparison);
-  return {
-    short, details, detailSections, comparison,
-    rankedValues: type === "bar" && !multiple ? detailSections[0].rows : null,
-    stats: {
-      maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
-      minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,
-      difference: fmt.value(overall.difference),
-      average: fmt.stat(overall.average)
+  const stats = {
+    maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
+    minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,
+    difference: fmt.value(overall.difference),
+    average: fmt.stat(overall.average)
+  };
+  if (type === "pie") {
+    const total = sum(allItems.map(item => item.value));
+    if (total > 0) {
+      const share = value => fmt.share(value / total * 100);
+      stats.maximum += ` · ${share(overall.highest.value)}`;
+      stats.minimum += ` · ${share(overall.lowest.value)}`;
+      stats.difference += ` · ${share(overall.difference).replace("%", " pp")}`;
+      stats.average += ` · ${share(overall.average)}`;
     }
+  }
+  return {
+    short: describeChart(type, series, overall, fmt, xName),
+    details, detailSections, comparison,
+    rankedValues: type === "bar" && !multiple ? detailSections[0].rows : null,
+    stats
   };
 }

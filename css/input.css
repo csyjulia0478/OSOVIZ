@@ -146,13 +146,17 @@ input[type="file"].has-file {
 .input-page #color-vision-options {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: var(--space-small);
+    gap: .75rem var(--space-small);
     padding: 0;
     border: 0;
 }
 .input-page fieldset legend {
     padding: 0;
     margin-bottom: var(--space-small);
+}
+.input-page .choice-guide {
+    grid-column: 1 / -1;
+    margin: 0;
 }
 .input-page #chart-type-options label {
     position: relative;
@@ -176,10 +180,10 @@ input[type="file"].has-file {
 }
 .input-page #chart-type-help {
     display: block;
-    padding-bottom: var(--space-middle);
-    border-bottom: 1px solid var(--color-card-border);
+    margin-block: var(--space-small) 0;
 }
 .input-page #color-vision-options {
+    margin-block-start: var(--space-large);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
 }
 .input-page #color-vision-options label {

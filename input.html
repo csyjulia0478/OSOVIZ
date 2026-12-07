@@ -59,8 +59,9 @@
         <section class="card">
             <h2>Choose chart settings</h2>
 
-            <fieldset id="chart-type-options">
+            <fieldset id="chart-type-options" aria-describedby="chart-choice-guide">
                 <legend>Select a chart type</legend>
+                <p id="chart-choice-guide" class="choice-guide">Choose a chart to see which data it needs.</p>
 
                 <label>
                     <input type="radio" name="chart-type" value="bar">
@@ -91,10 +92,9 @@
             <output id="chart-type-help"></output>
 
 
-            <p>Choose the color vision type of your audience. If you are unsure, choose General.</p>
-
-            <fieldset id="color-vision-options">
+            <fieldset id="color-vision-options" aria-describedby="vision-choice-guide">
                 <legend>Select a color vision type</legend>
+                <p id="vision-choice-guide" class="choice-guide">Choose for your audience. If you’re unsure, select General.</p>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="general">
