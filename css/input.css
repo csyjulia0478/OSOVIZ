@@ -97,7 +97,6 @@ input[type="file"].has-file {
 
 .input-page output { display: block; }
 .input-page output:not(:empty), .data-table-card h3 { margin-block: 1rem; }
-#chart-type-help { color: var(--color-text-main); }
 #color-vision-options small { display: block; color: var(--color-text-sub); }
 #chart-type-options label::before {
     content: "";
