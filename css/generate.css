@@ -136,8 +136,26 @@
 #chart-details-content tbody th {
     font-weight: 400;
 }
-#chart-details-content tr > :last-child {
-    width: 35%;
+#chart-details-content tr > :not(:first-child) {
     text-align: end;
     font-variant-numeric: tabular-nums;
+}
+
+#chart-details-content dl {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    gap: .25rem 1rem;
+    margin: 0 0 1rem;
+}
+#chart-details-content dt {
+    font-weight: 600;
+}
+#chart-details-content dd {
+    margin: 0;
+}
+#chart-details-content > div + div {
+    margin-block-start: 1.5rem;
+}
+#chart-details-content h4 {
+    margin: 0 0 .5rem;
 }

@@ -169,48 +169,53 @@ function renderStatistics(summary) {
   });
 }
 
-function renderDetails(details, rankedValues) {
+function detailElement(tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+}
+
+function renderDetailSection(section) {
+  const group = document.createElement("div");
+  if (section.title) group.append(detailElement("h4", section.title));
+  const facts = document.createElement("dl");
+  for (const [label, value] of section.facts) {
+    facts.append(detailElement("dt", label), detailElement("dd", value));
+  }
+  const table = document.createElement("table");
+  const limit = section.rows.length < section.count ? ` (first ${section.rows.length} of ${section.count})` : "";
+  table.createCaption().textContent = section.caption + limit;
+  const header = table.createTHead().insertRow();
+  for (const title of section.columns) {
+    const cell = detailElement("th", title);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [name, ...values] of section.rows) {
+    const row = body.insertRow();
+    const label = detailElement("th", name);
+    label.scope = "row";
+    row.append(label);
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  group.append(facts, table);
+  return group;
+}
+
+function renderDetails(summary) {
   if (!ui.details || !ui.detailsContent) return;
-
-  const lines = Array.isArray(details)
-    ? details
-      .filter(detail => detail != null && String(detail).trim() !== "")
-      .map(String)
-    : [];
-
-  ui.details.hidden = lines.length === 0;
-  ui.detailsContent.replaceChildren();
-
-  if (rankedValues?.length && lines.length) {
-    const overview = document.createElement("p");
-    overview.textContent = lines[0];
-    const table = document.createElement("table");
-    table.createCaption().textContent = `Highest values first (${rankedValues.length} shown)`;
-    const header = table.createTHead().insertRow();
-    for (const title of ["Item", "Value"]) {
-      const cell = document.createElement("th");
-      cell.scope = "col";
-      cell.textContent = title;
-      header.append(cell);
+  const content = ui.detailsContent;
+  content.replaceChildren();
+  if (summary?.detailSections?.length) {
+    if (summary.comparison) content.append(detailElement("p", summary.comparison));
+    for (const section of summary.detailSections) content.append(renderDetailSection(section));
+  } else {
+    for (const line of summary?.details ?? []) {
+      if (line) content.append(detailElement("p", line));
     }
-    const body = table.createTBody();
-    for (const [label, value] of rankedValues) {
-      const row = body.insertRow();
-      const name = document.createElement("th");
-      name.scope = "row";
-      name.textContent = label;
-      row.append(name);
-      row.insertCell().textContent = value;
-    }
-    ui.detailsContent.append(overview, table);
-    return;
   }
-
-  for (const line of lines) {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = line;
-    ui.detailsContent.append(paragraph);
-  }
+  ui.details.hidden = !content.childElementCount;
 }
 
 function renderSummary(summary, state, option) {
@@ -232,7 +237,7 @@ function renderSummary(summary, state, option) {
   }
 
   renderStatistics(summary);
-  renderDetails(summary?.details, summary?.rankedValues);
+  renderDetails(summary);
 
   return short;
 }
