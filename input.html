@@ -32,7 +32,7 @@
         <p>Enter or upload your data, then choose how to display it.</p>
         <section class="card">
             <h2>Enter your data</h2>
-            <h3>File upload</h3>
+            <h3 class="input-subheading">File upload</h3>
             <label class="upload-area">
                 <strong>Choose a CSV or Excel file</strong>
                 <small>CSV, XLSX, XLS · Up to 10 MB</small>
@@ -44,7 +44,9 @@
             <p class="entry-divider">or enter data manually</p>
             <div class="data-table-card">
                 <h3 id="data-table-heading">Data table</h3>
-                <p id="data-input-help">Edit a cell or column heading directly. Check rows to delete them, or click a cell to select its column for deletion. To replace the table, paste spreadsheet data while outside an editing field.</p>
+                <p id="data-input-help"><span>Edit cells and column headings directly.</span>
+                    <span>To delete, check rows or click a cell in the column you want to remove.</span>
+                    <span>To replace the table, paste spreadsheet data outside an editing field.</span></p>
                 <div class="data-table-actions">
                     <button id="add-row" type="button" class="button-secondary">Add row</button>
                     <button id="delete-row" type="button" class="button-secondary">Delete selected rows</button>
@@ -60,7 +62,7 @@
             <h2>Choose chart settings</h2>
 
             <fieldset id="chart-type-options" aria-describedby="chart-choice-guide">
-                <legend>Select a chart type</legend>
+                <legend class="input-subheading">Select a chart type</legend>
                 <p id="chart-choice-guide" class="choice-guide">Choose a chart to see which data it needs.</p>
 
                 <label>
@@ -93,7 +95,7 @@
 
 
             <fieldset id="color-vision-options" aria-describedby="vision-choice-guide">
-                <legend>Select a color vision type</legend>
+                <legend class="input-subheading">Select a color vision type</legend>
                 <p id="vision-choice-guide" class="choice-guide">Choose for your audience. If you’re unsure, select General.</p>
 
                 <label>
