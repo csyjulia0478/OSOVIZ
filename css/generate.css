@@ -35,12 +35,9 @@
 }
 
 .generate-tabs [role="tab"][aria-selected="true"] {
-    background: var(--color-surface);
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-
-.generate-tabs [role="tab"][aria-selected="true"] {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+    color: #FFFFFF;
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
@@ -53,6 +50,10 @@
 .generate-preview figure,
 .generate-preview > :last-child {
     margin-bottom: 0;
+}
+
+#high-contrast-panel .choice:has(#high-contrast:checked)::after {
+    content: none;
 }
 
 #high-contrast-help {
