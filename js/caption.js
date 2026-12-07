@@ -131,19 +131,50 @@ function getStats(items) {
   };
 }
 
-function describe(stats, seriesName, fmt) {
-  const lead = seriesName ? `${seriesName}: ` : "";
+function describeChart(type, series, overall, fmt, xName) {
+  const high = overall.highest;
+  if (type === "pie") {
+    const items = series[0].items;
+    const total = sum(items.map(item => item.value));
+    if (total > 0) {
+      const share = fmt.share(high.value / total * 100);
+      const value = fmt.value(high.value);
+      if (overall.count === 1) return `${high.labels} accounts for 100% of the total (${value}).`;
+      if (overall.same) return `All ${overall.count} slices have the same share: ${share} each (${value} each).`;
+      const tied = items.filter(item => clean(item.value) === clean(high.value)).length > 1;
+      if (tied) return `Tied for the largest share at ${share} each (${value} each): ${high.labels}.`;
+      return `${high.labels} has the largest share at ${share} of the total (${value}).`;
+    }
+  }
+  if (overall.count === 1) return `The only value is ${fmt.value(high.value)} (${high.labels}).`;
+  if (overall.same) return `All ${overall.count} values are ${fmt.value(high.value)}.`;
+  if (series.length > 1) {
+    return `The highest value across series is ${fmt.value(high.value)} (${high.labels}).`;
+  }
 
-  if (stats.count === 1) {
-    return `${lead}The only value is ${fmt.value(stats.highest.value)} (${stats.highest.labels}).`;
+  const { name, items } = series[0];
+  if (type === "line") {
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (clean(first.value) === clean(last.value)) {
+      return `The line starts and ends at ${fmt.value(first.value)}, with changes in between.`;
+    }
+    const direction = last.value > first.value ? "rose" : "fell";
+    return `The value ${direction} from ${fmt.value(first.value)} (${first.label}) to ${fmt.value(last.value)} (${last.label}).`;
   }
-  if (stats.same) {
-    return `${lead}All ${stats.count} values are ${fmt.value(stats.highest.value)}.`;
+  if (type === "scatter" || type === "bubble") {
+    const xs = items.map(item => item.xValue);
+    if (items.length >= 3 && !allSame(xs)) {
+      const r = sampleCorrelation(xs, items.map(item => item.value));
+      if (Number.isFinite(r)) return `${xName || "X"} and ${name || "Y"} show ${describeRelationship(r)}.`;
+    }
+    return `The highest Y value is ${fmt.value(high.value)} (${high.labels}).`;
   }
-  return `${lead}The highest value is ${fmt.value(stats.highest.value)} (${stats.highest.labels}), ` +
-    `the lowest is ${fmt.value(stats.lowest.value)} (${stats.lowest.labels}), ` +
-    `the difference is ${fmt.value(stats.difference)}, ` +
-    `and the average is ${fmt.stat(stats.average)}.`;
+
+  const leaders = items.filter(item => clean(item.value) === clean(high.value));
+  if (leaders.length > 1) return `Tied for highest at ${fmt.value(high.value)}: ${high.labels}.`;
+  const second = max(items.filter(item => clean(item.value) < clean(high.value)).map(item => item.value));
+  return `${high.labels} has the highest value (${fmt.value(high.value)}), followed by ${labelsOf(items, second)} (${fmt.value(second)}).`;
 }
 
 // 계산 오차 제거 (0.30000000000000004 → 0.3, 0.1이 7개인 평균 0.09999999999999999 → 0.1)
@@ -154,11 +185,6 @@ function clean(value) {
 // 값이 모두 같은지 (계산 오차 제거 후 입력값으로 확인)
 function allSame(values) {
   return new Set(values.map(clean)).size === 1;
-}
-
-// 개수 + 단수·복수 (1 item, 6 items)
-function count(n, word) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 // 양수에 + 붙이기 (+880, -1,110)
@@ -174,58 +200,9 @@ function describeRelationship(r) {
   return `a ${strength} ${r > 0 ? "positive" : "negative"} relationship`;
 }
 
-// 막대·선·파이 공통: 항목 수, 합계, 중앙값, 평균보다 큰 항목 수
-function describeDistribution(items, fmt) {
-  const values = items.map(item => item.value);
-  const average = mean(values);
-  const above = values.filter(value => clean(value) > clean(average)).length;
-  return `${count(items.length, "item")}, total ${fmt.value(sum(values))}, median ${fmt.stat(median(values))}; ` +
-    `${above} of ${items.length} above the average.`;
-}
-
-// 막대: 상위 3개 (3위와 같은 값이 더 있으면 함께 나열)
-function describeRanking(items, fmt) {
-  const sorted = [...items].sort((a, b) => b.value - a.value);
-  const cutoff = clean(sorted[Math.min(2, sorted.length - 1)].value);
-  const top = sorted.filter(item => clean(item.value) >= cutoff);
-  const title = top.length > 3 ? "Top 3 (with ties)" : `Top ${top.length}`;
-  return listItems(title, top, item => `${item.label} (${fmt.value(item.value)})`);
-}
-
-// 파이: 항목별 값과 비율
-function describeShares(items, fmt) {
-  const total = sum(items.map(item => item.value));
-  if (total <= 0) return null;
-  return listItems("Shares", items, item =>
-    `${item.label} = ${fmt.value(item.value)} (${fmt.share((item.value / total) * 100)})`);
-}
-
-// 막대·선: 항목별 값 / 산점도·버블: x, y 좌표
-function describeValues(items, fmt, isPointChart, xName, yName, sizeName) {
-  if (!isPointChart) {
-    return listItems("Values", items, item => `${item.label} = ${fmt.value(item.value)}`);
-  }
-  const title = sizeName
-    ? `Values (x = ${xName}, y = ${yName}, size = ${sizeName})`
-    : `Values (x = ${xName}, y = ${yName})`;
-  return listItems(title, items, item => {
-    const name = item.name ? `${item.name}: ` : "";
-    const size = sizeName ? `, size ${fmt.size(item.size)}` : "";
-    return `${name}x ${fmt.x(item.xValue)}, y ${fmt.value(item.value)}${size}`;
-  });
-}
-
-// 항목을 MAX_LISTED개까지 나열, 나머지는 개수만
-// 항목 사이는 ;로 구분 (천 단위 쉼표, 숫자 라벨과 섞이지 않게)
-function listItems(title, items, toText) {
-  const listed = items.slice(0, MAX_LISTED).map(toText);
-  const rest = items.length - listed.length;
-  return `${title}: ${listed.join("; ")}${rest > 0 ? `; and ${rest} more` : ""}.`;
-}
-
 // 선: 처음 대비 마지막 변화, 가장 크게 오른·내린 구간
 function describeChange(items, fmt) {
-  if (items.length < 2) return null;
+  if (items.length < 2) return [];
   const first = items[0];
   const last = items[items.length - 1];
   const change = last.value - first.value;
@@ -234,7 +211,7 @@ function describeChange(items, fmt) {
     ? fmt.percent((change / Math.abs(first.value)) * 100)
     : null;
   const percent = percentText ? ` (${signed(change, percentText)})` : "";
-  let sentence = `From ${first.label} to ${last.label}, changed by ${signed(change, fmt.value(change))}${percent}`;
+  const facts = [["Overall change", `${signed(change, fmt.value(change))}${percent} (${first.label} → ${last.label})`]];
 
   // 원본 표에서 바로 이웃한 두 행만 구간으로 봄 (빈칸 사이는 차트에서 선이 끊김)
   const steps = items.slice(1)
@@ -259,68 +236,65 @@ function describeChange(items, fmt) {
       const shown = all.slice(0, MAX_TIED).join(", ");
       return all.length > MAX_TIED ? `${shown} and ${all.length - MAX_TIED} more` : shown;
     };
-    if (riseDiff > 0) sentence += `; largest rise ${named(riseDiff)} (${signed(riseDiff, fmt.value(riseDiff))})`;
-    if (dropDiff < 0) sentence += `; largest drop ${named(dropDiff)} (${fmt.value(dropDiff)})`;
+    if (riseDiff > 0) facts.push(["Largest rise", `${signed(riseDiff, fmt.value(riseDiff))} (${named(riseDiff)})`]);
+    if (dropDiff < 0) facts.push(["Largest drop", `${fmt.value(dropDiff)} (${named(dropDiff)})`]);
   }
-  return sentence + ".";
+  return facts;
 }
 
-// 산점도·버블: 점 개수, X 범위, 두 값의 관계, (버블) 크기 범위
-function describePoints(items, fmt, xName, yName, sizeName) {
+function rangeText(values, format) {
+  return allSame(values) ? format(values[0]) : `${format(min(values))}–${format(max(values))}`;
+}
+
+function pointDetails(type, items, fmt, xName, yName, sizeName) {
   const xs = items.map(item => item.xValue);
   const ys = items.map(item => item.value);
-  const lines = [
-    allSame(xs)
-      ? `${count(items.length, "point")}. All ${xName} values are ${fmt.x(xs[0])}.`
-      : `${count(items.length, "point")}. ${xName} ranges from ${fmt.x(min(xs))} to ${fmt.x(max(xs))}.`
+  const facts = [
+    ["Points", String(items.length)],
+    [`X range (${xName})`, rangeText(xs, fmt.x)],
+    [`Y range (${yName})`, rangeText(ys, fmt.value)]
   ];
-
-  // 점이 3개 미만이거나 X나 Y가 모두 같은 값이면 상관관계를 말할 수 없음
-  const r = items.length >= 3 && !allSame(xs) && !allSame(ys) ? sampleCorrelation(xs, ys) : NaN;
-  if (Number.isFinite(r)) {
-    lines.push(`${xName} and ${yName} have ${describeRelationship(r)} (r = ${r.toFixed(2)}).`);
+  if (items.length >= 3 && !allSame(xs) && !allSame(ys)) {
+    const r = sampleCorrelation(xs, ys);
+    if (Number.isFinite(r)) {
+      facts.push(["Relationship", `${describeRelationship(r)} (r = ${r.toFixed(2)})`]);
+    }
   }
-  if (sizeName) {
-    const sizes = items.map(item => item.size);
-    lines.push(`Bubble size shows ${sizeName}, from ${fmt.size(min(sizes))} to ${fmt.size(max(sizes))}.`);
+  if (type === "bubble") {
+    facts.push(["Bubble size", sizeName
+      ? `${sizeName}: ${rangeText(items.map(item => item.size), fmt.size)}`
+      : `Uses Y (${yName})`]);
   }
-  return lines;
+  const columns = ["Point", `X · ${xName}`, `Y · ${yName}`];
+  if (sizeName) columns.push(`Size · ${sizeName}`);
+  const rows = items.slice(0, MAX_LISTED).map(item => {
+    const row = [item.name || String(item.index + 1), fmt.x(item.xValue), fmt.value(item.value)];
+    if (sizeName) row.push(fmt.size(item.size));
+    return row;
+  });
+  return { facts, columns, rows, caption: "Point values" };
 }
 
-// "더 자세히" 상세 문장 목록
-function getDetails(type, series, xName, sizeName, fmt) {
-  const isPointChart = type === "scatter" || type === "bubble";
-  const multiple = series.length > 1;
-  const lines = [];
-
-  series.forEach(s => {
-    const prefix = multiple ? `${s.name}: ` : "";
-    const seriesLines = isPointChart
-      ? [
-          ...describePoints(s.items, fmt, xName, s.name, sizeName),
-          describeValues(s.items, fmt, true, xName, s.name, sizeName)
-        ]
-      : [
-          describeDistribution(s.items, fmt),
-          type === "bar" ? describeRanking(s.items, fmt) : null,
-          type === "line" ? describeChange(s.items, fmt) : null,
-          type === "pie" ? describeShares(s.items, fmt) : describeValues(s.items, fmt, false)
-        ];
-
-    seriesLines
-      .filter(Boolean)
-      .forEach(line => lines.push(prefix + line));
+function categoryDetails(type, items, fmt) {
+  const values = items.map(item => item.value);
+  const total = sum(values);
+  const average = clean(mean(values));
+  const above = values.filter(value => clean(value) > average).length;
+  const facts = [
+    ["Items", String(items.length)], ["Total", fmt.value(total)],
+    ["Median", fmt.stat(median(values))], ["Above average", `${above} of ${items.length}`]
+  ];
+  if (type === "line") facts.push(...describeChange(items, fmt));
+  const ranked = type === "bar";
+  const ordered = ranked ? [...items].sort((a, b) => b.value - a.value) : items;
+  const columns = ["Item", "Value"];
+  if (type === "pie") columns.push("Share");
+  const rows = ordered.slice(0, MAX_LISTED).map(item => {
+    const row = [item.label, fmt.value(item.value)];
+    if (type === "pie") row.push(total > 0 ? fmt.share(item.value / total * 100) : "—");
+    return row;
   });
-
-  // 계열이 여러 개면 합계가 가장 큰 계열 (같으면 함께 나열)
-  if (series.length > 1 && !isPointChart) {
-    const totals = series.map(s => ({ name: s.name, total: clean(sum(s.items.map(item => item.value))) }));
-    const highest = Math.max(...totals.map(t => t.total));
-    const names = totals.filter(t => t.total === highest).map(t => t.name).join(", ");
-    lines.push(`Highest total: ${names} (${fmt.value(highest)}).`);
-  }
-
-  return lines;
+  return { facts, columns, rows, caption: ranked ? "Highest values first" : "Item values" };
 }
 
 // 반환값: { short: 요약 문장, details: [상세 문장], stats: { maximum, minimum, difference, average } }
@@ -354,10 +328,6 @@ export function summarize(state, option) {
     });
   }
 
-  const short = series
-    .map(s => describe(getStats(s.items), multiple ? s.name : "", fmt))
-    .join(" ");
-
   const overall = getStats(series.flatMap(s =>
     s.items.map(item => ({
       label: multiple ? `${item.label} in ${s.name}` : item.label,
@@ -365,14 +335,51 @@ export function summarize(state, option) {
     }))
   ));
 
-  return {
-    short,
-    details: getDetails(type, series, xName, sizeName, fmt),
-    stats: {
-      maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
-      minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,
-      difference: fmt.value(overall.difference),
-      average: fmt.stat(overall.average)
+  const detailSections = series.map(({ name, items }) => ({
+    title: multiple ? name : "",
+    count: items.length,
+    ...(isPointChart
+      ? pointDetails(type, items, fmt, xName || "X", name || "Y", sizeName)
+      : categoryDetails(type, items, fmt))
+  }));
+  let comparison = "";
+  if (multiple && !isPointChart) {
+    const totals = series.map(s => clean(sum(s.items.map(item => item.value))));
+    const highest = max(totals);
+    const names = series.filter((_, index) => totals[index] === highest).map(s => s.name);
+    comparison = `Highest total: ${names.join(", ")} (${fmt.value(highest)}).`;
+  }
+
+  // Keep plain-text details available to callers without a table renderer.
+  const details = detailSections.flatMap(section => {
+    const prefix = section.title ? `${section.title}: ` : "";
+    return [
+      ...section.facts.map(([label, value]) => prefix + label + ": " + value),
+      prefix + section.columns.join(" | "),
+      ...section.rows.map(row => prefix + row.join(" | "))
+    ];
+  });
+  if (comparison) details.push(comparison);
+  const stats = {
+    maximum: `${fmt.value(overall.highest.value)} (${overall.highest.labels})`,
+    minimum: `${fmt.value(overall.lowest.value)} (${overall.lowest.labels})`,
+    difference: fmt.value(overall.difference),
+    average: fmt.stat(overall.average)
+  };
+  if (type === "pie") {
+    const total = sum(allItems.map(item => item.value));
+    if (total > 0) {
+      const share = value => fmt.share(value / total * 100);
+      stats.maximum += ` · ${share(overall.highest.value)}`;
+      stats.minimum += ` · ${share(overall.lowest.value)}`;
+      stats.difference += ` · ${share(overall.difference).replace("%", " pp")}`;
+      stats.average += ` · ${share(overall.average)}`;
     }
+  }
+  return {
+    short: describeChart(type, series, overall, fmt, xName),
+    details, detailSections, comparison,
+    rankedValues: type === "bar" && !multiple ? detailSections[0].rows : null,
+    stats
   };
 }

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Osoviz</title>
     <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/index.css">
 </head>
 
 <body>
@@ -26,6 +27,24 @@
             <a id="start-input" class="button" href="input.html">Create a chart</a>
         </section>
         <section>
+            <h2>Compare chart styles</h2>
+            <p>Same data, three styles. Compare the charts.</p>
+            <div class="home-grid">
+                <figure class="sample">
+                    <figcaption>Basic colors<small>Two similar colors distinguish the bars.</small></figcaption>
+                    <div class="sample-chart" data-style="basic"></div>
+                </figure>
+                <figure class="sample">
+                    <figcaption>Color vision palette<small>The bars use the Okabe–Ito palette.</small></figcaption>
+                    <div class="sample-chart" data-style="palette"></div>
+                </figure>
+                <figure class="sample">
+                    <figcaption>High contrast with patterns<small>Look for the pattern inside the bars.</small></figcaption>
+                    <div class="sample-chart" data-style="contrast"></div>
+                </figure>
+            </div>
+        </section>
+        <section>
             <h2>What Osoviz does</h2>
             <div class="home-grid">
                 <section class="card"><h3>Color vision palettes</h3><p>Choose colors for your audience to help readers distinguish categories.</p></section>
@@ -34,25 +53,7 @@
             </div>
         </section>
         <section>
-            <h2>Compare chart styles</h2>
-            <p>Compare the same commute survey: 60 people take the bus and 40 walk.</p>
-            <div class="home-grid">
-                <figure class="sample">
-                    <figcaption>Basic colors · low contrast</figcaption>
-                    <div class="sample-chart" data-style="basic"></div>
-                </figure>
-                <figure class="sample">
-                    <figcaption>Okabe–Ito palette</figcaption>
-                    <div class="sample-chart" data-style="palette"></div>
-                </figure>
-                <figure class="sample">
-                    <figcaption>High contrast</figcaption>
-                    <div class="sample-chart" data-style="contrast"></div>
-                </figure>
-            </div>
-        </section>
-        <section>
-            <h2>How it works</h2>
+            <h2 class="home-steps-title">How it works</h2>
             <ol class="home-steps">
                 <li>
                     <strong>Enter or upload your data</strong>
@@ -73,7 +74,6 @@
     <footer>
         <p><strong>Osoviz</strong> &middot; Accessible chart builder</p>
         <p>Team Osoli &middot; Open Source Software Platform project</p>
-        <p><a href="sample-data/library-visitors.csv" download>Download sample data (CSV)</a></p>
     </footer>
 
     <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>

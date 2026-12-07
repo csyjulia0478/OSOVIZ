@@ -7,7 +7,7 @@
     <title>Osoviz - Input</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css">
     <link rel="stylesheet" href="css/common.css">
-    <link rel="stylesheet" href="css/input-layout.css">
+    <link rel="stylesheet" href="css/input.css">
     <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -27,11 +27,11 @@
 
     <main class="input-page">
 
-        <h1>Data Input</h1>
+        <h1 class="page-title">Data Input</h1>
 
         <p>Enter or upload your data, then choose how to display it.</p>
         <section class="card">
-            <h2>01. Enter your data</h2>
+            <h2>Enter your data</h2>
             <h3>File upload</h3>
             <label class="upload-area">
                 <strong>Choose a CSV or Excel file</strong>
@@ -57,10 +57,11 @@
 
         <!--차트타입 선택-->
         <section class="card">
-            <h2>02. Choose chart settings</h2>
+            <h2>Choose chart settings</h2>
 
-            <fieldset id="chart-type-options">
+            <fieldset id="chart-type-options" aria-describedby="chart-choice-guide">
                 <legend>Select a chart type</legend>
+                <p id="chart-choice-guide" class="choice-guide">Choose a chart to see which data it needs.</p>
 
                 <label>
                     <input type="radio" name="chart-type" value="bar">
@@ -91,10 +92,9 @@
             <output id="chart-type-help"></output>
 
 
-            <p>Choose the color vision type of your audience. If you are unsure, choose General.</p>
-
-            <fieldset id="color-vision-options">
+            <fieldset id="color-vision-options" aria-describedby="vision-choice-guide">
                 <legend>Select a color vision type</legend>
+                <p id="vision-choice-guide" class="choice-guide">Choose for your audience. If you’re unsure, select General.</p>
 
                 <label>
                     <input type="radio" name="color-vision-type" value="general">
@@ -127,9 +127,8 @@
     <footer>
         <p><strong>Osoviz</strong> &middot; Accessible chart builder</p>
         <p>Team Osoli &middot; Open Source Software Platform project</p>
-        <p><a href="sample-data/library-visitors.csv" download>Download sample data (CSV)</a></p>
     </footer>
-
+   
     <script type="module" src="js/colorSelect.js"></script>
     <script type="module">
         import { initDataInput } from './js/dataInput.js';

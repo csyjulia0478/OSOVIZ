@@ -1,0 +1,161 @@
+.generate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-middle);
+}
+
+.generate-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-middle);
+    margin-bottom: var(--space-large);
+}
+
+.generate-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+    margin-bottom: var(--space-middle);
+}
+
+.generate-tabs [role="tab"] {
+    flex: 1 1 8rem;
+    padding-inline: var(--space-small);
+    background: var(--color-background);
+    border-color: var(--color-border);
+    color: var(--color-text-main);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .generate-tabs [role="tab"]:not(:disabled):hover {
+        background: var(--color-primary-hover);
+        border-color: var(--color-primary-hover);
+        color: #FFFFFF;
+    }
+}
+
+.generate-tabs [role="tab"][aria-selected="true"] {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.generate-panel:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.generate-preview figure,
+.generate-preview > :last-child {
+    margin-bottom: 0;
+}
+
+#high-contrast-panel .choice:has(#high-contrast:checked)::after {
+    content: none;
+}
+
+#high-contrast-help {
+    margin-top: var(--space-small);
+}
+
+#chart-preview {
+    width: 100%;
+    max-width: 100%;
+    height: clamp(18rem, 60vw, 30rem);
+}
+
+#chart-preview canvas,
+#chart-preview svg {
+    max-width: 100%;
+}
+
+#palette-help {
+    margin-top: var(--space-small);
+}
+
+#chart-statistics {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-small) var(--space-middle);
+}
+
+#chart-statistics[hidden] {
+    display: none;
+}
+
+#chart-statistics dt {
+    font-weight: 700;
+}
+
+#chart-statistics dd {
+    margin: 0;
+}
+
+#chart-caption,
+#chart-summary-text,
+#chart-details-content,
+#chart-statistics dd {
+    overflow-wrap: anywhere;
+}
+
+.generate-actions > * {
+    flex: 1 1 100%;
+}
+
+.generate-actions > #generate-chart {
+    margin-inline-start: auto;
+}
+
+@media (min-width: 768px) {
+    .generate-actions > * {
+        flex: 0 0 auto;
+    }
+}
+
+#chart-details-content {
+    margin-block-start: var(--space-middle);
+}
+#chart-details-content table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+#chart-details-content caption {
+    text-align: start;
+    font-weight: 600;
+    margin-bottom: var(--space-small);
+}
+#chart-details-content :is(th, td) {
+    padding: .375rem .5rem;
+    border-bottom: 1px solid var(--color-card-border);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+#chart-details-content tbody th {
+    font-weight: 400;
+}
+#chart-details-content tr > :not(:first-child) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+#chart-details-content dl {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    gap: .25rem 1rem;
+    margin: 0 0 1rem;
+}
+#chart-details-content dt {
+    font-weight: 600;
+}
+#chart-details-content dd {
+    margin: 0;
+}
+#chart-details-content > div + div {
+    margin-block-start: 1.5rem;
+}
+#chart-details-content h4 {
+    margin: 0 0 .5rem;
+}
