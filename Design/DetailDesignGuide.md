@@ -1,81 +1,92 @@
 # Osoviz Detailed Design Guide
-- Defining Caption, Tooltip, and Highlight Designs.
-  - The tooltip and highlight appear on screen only. They will never be part of output image files.
-  - Each design is basically suggested in both normal and high contrast mode.
+- Defines the tooltip, highlight, legend, summary area, and chart type icon designs.
+  - The tooltip and highlight appear on screen only. They are removed before the PNG download.
+  - Chart designs are given for both normal and high contrast mode.
+  - Chart styles are set in `js/chartBuilder.js` as ECharts options.
 
-## 1. Tooltip (ECharts options)
-
-- As decided in the PR review, the tooltip will be styled with **ECharts options**.
+## 1. Tooltip (ECharts `tooltip` options)
 
 | Type | Normal Mode | High Contrast Mode |
 | -- | -- | -- |
+| Trigger | One item (`trigger: 'item'`) | Same |
 | Background | #FFFFFF | #FFFFFF |
 | Border | 1px #595959 | 2px #111111 |
 | Text | 14px #111111 | 16px #111111 |
-| Font Weight | normal (name and value) | bold (name and value) |
+| Font Weight | normal | bold |
 | Padding | 8px | 12px |
 | Corner Radius | 8px | 8px |
-| Shadow | ECharts default | ECharts default |
-| Content | Series name + item name + value (ECharts default format) | Same |
+| Content | One line each: series name, item name, value | Same |
 
-- The normal mode's background is also white (#FFFFFF), since the data should be readable even when it is over the chart.
-- Font Weight: In default ECharts, it draws the value at weight 900, so sometimes the data is hard to read. Setting textStyle.fontWeight applies lighter weight to both the name and the value, so use normal in normal mode and use bold in high contrast mode since high contrast mode provide stronger text.
-
-
-
+- Scatter and bubble tooltips show each value with its column name, for example `Study Hours: 4` and `Score: 72`.
+- The tooltip is drawn as plain text (`renderMode: 'richText'`), so column names are never read as HTML.
+- The background is white in both modes, so the text stays readable when the tooltip is over the chart.
+- Font Weight: ECharts draws the value at weight 900 by default, which can be hard to read. Setting `textStyle.fontWeight` applies the same weight to the name and the value: normal in normal mode, bold in high contrast mode.
 
 
-## 2. Highlight (ECharts `emphasis` options)
+
+## 2. Highlight (ECharts `emphasis` and `blur` options)
 
 | Type | Normal Mode | High Contrast Mode |
 | -- | -- | -- |
-| Outline of the highlighted data | 2px #111111 | normally 3px -> 5px (thickened when hover) #111111 |
-| Value label of the highlighted data | No value labels in the normal mode | 18px (highlighted items only, others stay 16px) |
+| Outline of the highlighted data | 2px #111111 | 5px #111111 (normally 3px, line markers 2px) |
+| Value label of the highlighted data | No value labels | 18px (others stay 16px) |
 | The other data | Dimmed to opacity 0.35 | Dimmed to opacity 0.4 |
-| Scope | Highlight the whole series | Same |
+| Scope | Whole series (Pie: only the hovered slice) | Same |
 
-- In high contrast mode, the other data is dimmed to opacity 0.4, which is higher than 0.35 of normal mode. It is because the patterns of other series should be seen for comparison.
-
-
+- In high contrast mode, the other data is dimmed less (0.4 instead of 0.35), so the patterns of other series can still be seen for comparison.
+- Hovering over a legend item highlights its series only on devices with a mouse. On touch screens, tapping the legend only shows or hides the series.
 
 
 
 ## 3. Legend Toggle (ECharts `legend` options)
 
-| State | Icon (Swatch) | Icon(Swatch Border) | Text |
+| State | Icon (Swatch) | Icon (Swatch Border) | Text |
 | -- | -- | -- | -- |
 | On (Normal) | Filled with the series color | None | 14px #333333 |
 | On (High Contrast) | Series color + pattern | 2px #111111 border | 16px #111111 |
 | Off (Both Modes) | Gray fill #6B7480 | Normal mode: None / High Contrast: 2px #6B7480 | #6B7480 |
 
-- The off states can be seen in all **three ways**: 
-  - (1) The swatch and text turn into gray. (like in the chart above)
-  - (2) The series disappears from the chart (a content change)
-  - (3) in high contrast, the pattern that the on-state swatch has is absent from the off-state swatch. (a shape change)
-
-- The series turned off through the legend will **stay off in the downloaded images**. 
-
-
-
+- The off state can be seen in **three ways**:
+  - (1) The swatch and text turn gray.
+  - (2) The series disappears from the chart (a content change).
+  - (3) In high contrast mode, the off swatch has no pattern (a shape change).
+- The legend scrolls (`type: 'scroll'`) when there are too many items for one line.
+- A series turned off in the legend **stays off** when the chart is redrawn (for example, after changing the palette) and **in the downloaded image**.
+- For pie charts, each slice is a legend item.
 
 
-## 4. Caption (Summary) Area
-### 4-1. Appearance
 
-| Type | Normal Mode | High Contrast Mode |
-| -- | -- | -- | 
-| Summary Sentence | 1rem #111111 | Same |
-| Statistic Name (dt) | Bold #111111 | Same |
-| Statistic Value (dd) | #333333 | #111111 |
-| More Details(summary) | Bold #005A8C, cursor pointer | Bold, #111111, underlined |
-| Expanded content | 1rem, line-height 1.6 | Same |
-| Spacing | 1rem between summary and statistics, 0.5rem between items | Same |
-| Focus Indicator | 3px #005A8C | Same |
+## 4. Summary Area (Description Tab)
 
-- Since our goal is to provide information not only rely on the color itself, the high-contrast summary is #111111 with underline, so the users can understand they can click it.
-  - Caption text is 1rem or larger in both modes, so high contrast changes no sizes here.
+The summary is in the **Description** tab on the Generate page.
 
+### 4-1. Structure
 
+| Part | Element | Content |
+| -- | -- | -- |
+| Summary sentence | `<p id="chart-summary-text">` | One sentence about the main point of the chart |
+| Statistics | `<dl id="chart-statistics">` | Maximum, Minimum, Difference, Average |
+| More Details | `<details id="chart-details">` | Facts (`<dl>`) and a value table (`<table>`) for each series |
+
+- The statistics and More Details stay hidden until a chart is drawn.
+- With several series, More Details shows one group per series with an `<h4>` title, and a line comparing the series totals.
+- Tables show up to 20 rows. The caption says "first 20 of N" when there are more.
+
+### 4-2. Appearance
+
+| Type | Style |
+| -- | -- |
+| Summary Sentence | 1rem, font-weight 600, background #EFF5FA, 3px #005A8C bar on the left |
+| Statistic Name (dt) | Bold #111111 |
+| Statistic Value (dd) | #333333, tabular numbers |
+| Statistics Layout | Two-column grid (name, value) |
+| More Details (summary) | font-weight 600, #111111 |
+| Expanded content | 1rem, line-height 1.7, divider line under "More Details" |
+| Value Table | Full width, 1px #6B7480 row lines, numbers aligned right |
+| Focus Indicator | 3px #005A8C |
+
+- High contrast mode changes only the chart, so the summary area looks the same in both modes.
+- The summary sentence is also set as the chart's ARIA description (`option.aria.label.description`), and `#chart-preview` points to it with `aria-describedby`, so screen readers read it with the chart.
 
 
 
@@ -83,111 +94,85 @@
 
 - **Tooltip**: Set `borderColor` explicitly in both modes. If it is not set, the border takes the color of the hovered data.
 - **Legend off state**: `legend.inactiveColor: '#6B7480'` + `inactiveBorderColor: '#6B7480'`. Without the second option, the off swatch gets a light gray (#ccc) border that is not in the design guide.
-  - Do not use a *hollow* swatch (`inactiveColor: '#FFFFFF'`) — the text also turns white.
+  - Do not use a *hollow* swatch (`inactiveColor: '#FFFFFF'`), because the text also turns white.
+- **ECharts decal**: `aria.decal.show` is `false`, because the high contrast patterns are drawn by `chartBuilder.js`.
+- **Download**: Before saving, `generate.js` hides the tooltip (`hideTip`) and removes the highlight (`downplay`).
 
-
-- **Caption ids**: In the current `generate.html`, the summary, statistics, and details are outside `#chart-caption`, each in its own card. So, next `contrast.css` PR may target those ids!
-
+Current Generate page structure (`generate.html`):
 
 ```html
-        <section class="card">
-            <h2>Chart Preview</h2>
+<section class="card generate-preview">
+    <h2>Chart Preview</h2>
+    <p id="chart-error" role="alert" tabindex="-1"></p>
+    <figure>
+        <div id="chart-preview" aria-describedby="chart-caption chart-summary-text"></div>
+        <figcaption id="chart-caption" hidden>Chart preview</figcaption>
+    </figure>
+    <div class="preview-notice">
+        <span class="notice-icon" aria-hidden="true">i</span>
+        <p id="chart-status" role="status"></p>
+        <p id="chart-interaction-help" hidden>...</p>
+    </div>
+</section>
 
-            <figure>
-                <div id="chart-preview" aria-describedby="chart-caption chart-summary-text"></div>
-                <p id="chart-status" role="status"></p>
-
-                <figcaption id="chart-caption">
-                    Chart preview
-                </figcaption>
-            </figure>
-
-        </section>
-
-
-        <section class="card">
-            <h2>Chart Summary</h2>
-
-            <p id="chart-summary-text"></p>
-            <dl id="chart-statistics">
-                <dt>Maximum</dt>
-                <dd id="summary-maximum">-</dd>
-
-                <dt>Minimum</dt>
-                <dd id="summary-minimum">-</dd>
-
-                <dt>Difference</dt>
-                <dd id="summary-difference">-</dd>
-
-                <dt>Average</dt>
-                <dd id="summary-average">-</dd>
-            </dl>
-
-        </section>
-
-
-        <section class="card">
-            <h2>Additional Information</h2>
-
-            <details id="chart-details">
-                <summary>More Details</summary>
-
-                <p id="chart-details-content"></p>
-            </details>
-        </section>
+<div class="generate-settings">
+    <div class="generate-tabs" role="tablist">
+        <button id="colors-tab" role="tab">Colors</button>
+        <button id="high-contrast-tab" role="tab">High contrast</button>
+        <button id="description-tab" role="tab">Description</button>
+    </div>
+    <section id="colors-panel" role="tabpanel">...</section>
+    <section id="high-contrast-panel" role="tabpanel" hidden>...</section>
+    <section id="description-panel" role="tabpanel" hidden>
+        <h2>Chart Summary</h2>
+        <p id="chart-summary-text"></p>
+        <dl id="chart-statistics" hidden>...</dl>
+        <details id="chart-details" hidden>
+            <summary>More Details</summary>
+            <div id="chart-details-content"></div>
+        </details>
+    </section>
+</div>
 ```
-
-
 
 
 
 ## 6. Chart Type Icons
 - Each chart type option on the Input page has an icon before its label.
 
-| Type | Value | Selected Value |
-| -- | -- | -- |
-| Files | `chart-bar.svg`, `chart-line.svg`, `chart-pie.svg`, `chart-scatter.svg`, `chart-bubble.svg` | Same | 
-| Size | 1.5rem | Same |
-| Color | #111111 | #005A8C (same as the border and check) |
-| Stroke | 2px, round ends | Same |
+| Type | Value |
+| -- | -- |
+| Files | `Design/chart-bar.svg`, `chart-line.svg`, `chart-pie.svg`, `chart-scatter.svg`, `chart-bubble.svg` |
+| Size | 1.5rem |
+| Color | Same as the label text (`currentColor`), #003F63 on hover |
+| Stroke | 2px, round ends |
 
 - The icons are not told apart by color. Each chart type has its own shape.
-  - Scatter has small dots of the same size while Bubble has empty circles of different sizes.
-- The alt text is empty since the label text is right next to the icon.
-- The selected state is still shown by the 3px border + ✓. The blue icon is an extra cue, not the only one
+  - Scatter has small dots of the same size, while Bubble has empty circles of different sizes.
+- The icon is decoration only. It is drawn with CSS, so screen readers read only the label text.
+- The selected state is shown by the checked radio button, the border, and the #D3E9F5 background.
 
 
-### 6-1. Implementation (by CSS Mask)
-- Each icon is a one-color SVG file. (#111111) CSS uses the file only as a shape(mask), and `background-color` fills the shape.
-- Icon's color is set by CSS: #111111 default and #005A8C selected, using CSS mask.
+### 6-1. Implementation (CSS Mask)
+- Each icon is a one-color SVG file. CSS uses the file only as a shape (mask), and `background: currentColor` fills the shape.
 - The mask is shown only when the page is opened through a server (Live Server, GitHub Pages).
-
-
-Below is Example for Bar Chart.
 
 ```html
 <label>
     <input type="radio" name="chart-type" value="bar">
-    <span class="chart-icon chart-icon-bar" aria-hidden="true"></span>
     Bar
 </label>
 ```
 
 ```css
-.chart-icon {
+#chart-type-options label::before {
+    content: "";
     width: 1.5rem;
     height: 1.5rem;
-    background-color: var(--color-text-main);   /* #111111 */
-    mask-size: contain;
-    mask-repeat: no-repeat;
-    mask-position: center;
+    flex: none;
+    background: currentColor;
+    mask: var(--chart-icon) center / contain no-repeat;
 }
 
-#chart-type-options > label:has(input:checked) .chart-icon {
-    background-color: var(--color-primary);     /* #005A8C */
-}
-
-.chart-icon-bar {
-    mask-image: url("../img/icons/chart-bar.svg");
-}
+#chart-type-options label:has([value="bar"]) { --chart-icon: url("../Design/chart-bar.svg"); }
 ```

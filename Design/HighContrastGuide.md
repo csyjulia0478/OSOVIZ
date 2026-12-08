@@ -1,51 +1,50 @@
 # Osoviz High Contrast Guide
 
-## 1.How Contrast Mode Help People To Understand Visuals
+## 1. How High Contrast Mode Helps People Understand Charts
 
-When the user select the high contrast mode, the chart gets **extra visual cues** on top of the palette they selected.
-Since some people cannot distinguish two colors apart even in a CVD-safe palette, some patterns or numbers are used for them to understand the chart, and this is the **'High Contrast Mode'**.
+When the user turns on high contrast mode (Generate page → **High contrast** tab), the chart gets **extra visual cues** on top of the palette they selected.
+Some people cannot tell two colors apart even in a CVD-safe palette, so patterns, line styles, marker shapes, and numbers are added. This is **High Contrast Mode**.
 
-- **The palette never changes.** The colors come from the CVD-safe palette user chose.
-- High contrast only adds patterns, bold outlines, bigger value labels, and bigger text on top of it.
-- The chart area always has a **white background(color: #ffffff) with dark ink(color: #111111).**: Additionally, high contrast mode's patterns could be marked as #111111 or #ffffff depends on filled colors.
-
+- **The palette does not change.** The colors come from the CVD-safe palette the user chose. The one exception is a very light line color in a line chart, which is darkened to at least 4.5:1 against white (see 3-1). The markers keep the palette color.
+- High contrast only adds patterns, bold outlines, value labels, and bigger text on top of it.
+- The chart area always has a **white background (#FFFFFF) with dark ink (#111111)**, in both modes. Patterns are drawn in #111111 or #FFFFFF depending on the fill color.
+- The chart styles are set in `js/chartBuilder.js`. `css/contrast.css` only keeps the chart area white with dark ink, and does not change the rest of the page.
 
 
 
 ## 2. Patterns
 
-Each series(ex. bar chart's bar) gets its own pattern, in the same order every time. Series 1 always gets pattern 1, series 2 gets pattern 2, and so on. For a pie chart, slice 1 gets pattern 1 and so on.
+Each series (for example, each bar series) gets its own pattern, in the same order every time. Series 1 always gets pattern 1, series 2 gets pattern 2, and so on. For a pie chart, slice 1 gets pattern 1, and so on.
 
 | Number | Pattern | Size and Spacing |
 | -- | -- | -- |
-| 1 | Solid (No Pattern) | Fill colors only |
-| 2 | Diagonal Stripes | 45deg (in ECharts: Math.PI / 4), 3px lines, 5px gaps (8px period) |
+| 1 | Solid (no pattern) | Fill color only |
+| 2 | Diagonal stripes | 45°, 3px lines, repeat every 11px |
 | 3 | Dots | 4.5px dots, 10px apart |
-| 4 | Horizontal Stripes | 3px lines, 5px gaps (8px period) |
-| 5 | Triangles | About 5px triangles, 12px apart |
-| 6 | Vertical Stripes | 3px lines, 5px gaps (8px period) |
+| 4 | Horizontal stripes | 3px lines, 5px gaps (8px period) |
+| 5 | Triangles | About 6px triangles, 12px apart |
+| 6 | Vertical stripes | 3px lines, 5px gaps (8px period) |
 
-- **Pattern color**: dark(#111111) or white(#ffffff), whichever contrasts more with the filled color of series. Patterns are told apart by their shape (stripes, dots, triangles), not by the line color, so the line color may differ between series.
-- They still look different from each other in black and white, and the repeated is short, so even a narrow bar can show the pattern.
-- **After 6 series**, the patterns are repeated in the same order. Show a short notice, for example: "Some patterns are repeated. Use the value labels to tell them apart, or make series 6 or less."
-- **Colors still help understanding.** If the palette has more than 6 colors, repeated patterns come with a different color. So users can distinguish different series.
-
-
+- **Pattern color**: dark (#111111) or white (#FFFFFF), whichever contrasts more with the fill color of the series. Patterns are told apart by their shape (stripes, dots, triangles), not by the line color, so the line color may differ between series.
+- The patterns still look different in black and white, and each tile is small, so even a narrow bar shows the pattern.
+- **After 6 series**, the patterns repeat in the same order, and this notice appears below the chart: "Some visual cues repeat after six. Use the legend and value labels."
+- **Colors still help.** If the palette has more than 6 colors, a repeated pattern comes with a different color, so the series can still be told apart.
 
 
-## 3. How each chart tells series apart
+
+## 3. How Each Chart Tells Series Apart
 
 | Chart | Cue |
 | -- | -- |
 | Bar | Pattern |
 | Pie | Pattern |
 | Line | Line type (solid, dashed, dotted) + marker shape |
-| Scatter | Marker Shape |
-| Bubble | Pattern |
+| Scatter | Marker shape |
+| Bubble | Pattern inside the bubble |
 
-- **Bubble chart shows the value by bubble size**: The pattern inside the bubble tells series apart. Bubbles are at least 24px wide, so the pattern stays visible even for the smallest value.
-  - Applying patterns to bubble chart is planned to be implemented.
-- **Scatter has no patterns**: a standard ECharts scatter series does not draw patterns on markers (we tested this). Marker shape, outline, and value label do the job instead.
+- **Bubble charts show the value by bubble size**, and the pattern inside the bubble tells series apart. Bubbles are 24px to 54px wide, so the pattern stays visible even for the smallest value.
+  - ECharts does not draw patterns inside scatter symbols, so each patterned bubble is drawn as a small image (a circle filled with the pattern and a 3px #111111 outline). The first series is solid and uses a normal circle.
+- **Scatter has no patterns**: a standard ECharts scatter series does not draw patterns on markers (we tested this). Marker shape, outline, and value labels do the job instead.
 
 
 ### 3-1. Line Chart
@@ -60,14 +59,12 @@ Each series(ex. bar chart's bar) gets its own pattern, in the same order every t
 | 6 | Dotted | Arrow |
 
 - Line width 4px. Markers are 12px with a 2px #111111 border.
-- Line types repeated every 3 series, but the marker shape is different so no two series look the same if the series is equal or less than 6.
-- **Light line colors**: a line has no outline, so a very light palette color can be hard to see on white. Darken the line color until it has at least 4.5:1 contrast with white. The markers keep the palette color.
-
+- Line types repeat every 3 series, but the marker shape is different, so no two series look the same up to 6 series.
+- **Light line colors**: a line has no outline, so a very light palette color can be hard to see on white. The line color is darkened until it has at least 4.5:1 contrast with white. The markers keep the palette color.
+- Normal mode uses solid 2px lines and 6px circle markers.
 
 
 ### 3-2. Scatter Chart
-
-Scatter charts use the marker shapes below.
 
 | Number | Marker Shape |
 | -- | -- |
@@ -78,31 +75,30 @@ Scatter charts use the marker shapes below.
 | 5 | Rounded square |
 | 6 | Arrow |
 
-- The marker size should be 14px or larger, and the marker border is 3px, #111111.
+- Markers are 14px with a 3px #111111 border. Normal mode uses 9px circles.
+
 
 
 ## 4. Border Thickness
 
-| Element | High Contrast |
-| -- | -- |
-| Outline of Bars, Pie Slices, and Scatter/Bubble Markers | 3px, #111111 |
-| Line Width | 4px |
-| Line Marker Border | 2px, #111111 |
-| Axis Lines | 3px, #111111 |
+| Element | Normal Mode | High Contrast |
+| -- | -- | -- |
+| Outline of bars, pie slices, and scatter/bubble markers | None | 3px, #111111 |
+| Line width | 2px | 4px |
+| Line marker border | None | 2px, #111111 |
+| Axis lines | 1px, #111111 | 3px, #111111 |
 
 A dark outline keeps the edge of each shape clear, even when its fill color is light.
 
 
 
+## 5. Value Labels
 
-### 5. Labels for Values
-
-- Show a value label on every data point, right next to the data. Do not rely on the legend alone.
-- 16px or larger, bold.
-- Put the number **on a white plate with a 2px #111111 border**, so it stays readable when the label is overlap with the patterns.
-
-- Pie Chart: labels read like `name: value (percent)`.
-- Line Chart: where lines cross, labels can overlap. Keep every label and shift the overlapping ones up or down so each on stays readable. Do not hide labels. 
-- All other chart text (axes, legend) is 16px or larger too.
-
-- For scatter and bubble charts with more than 15 points, labels only the point highest and lowest points by y value. A label on every point overlaps and cannot be read.
+- Every data point gets a value label right next to it, so the user does not have to rely on the legend alone.
+- 16px, bold, #111111.
+- The number is **on a white box with a 2px #111111 border**, so it stays readable over patterns.
+- **Pie chart:** labels are outside the slices and read like `name: value (percent)`.
+- **Line chart:** where lines cross, labels can overlap. Every label is kept, and overlapping ones are moved up or down (`labelLayout.moveOverlap: 'shiftY'`). Labels are never hidden.
+- **Bubble chart:** labels are on the right of each bubble.
+- **Scatter and bubble charts with more than 15 points:** only the highest and lowest points by Y value are labeled. A label on every point would overlap and could not be read.
+- All other chart text (axes, legend, tooltip) is 16px or larger too.
