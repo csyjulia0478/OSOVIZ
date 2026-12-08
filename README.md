@@ -27,13 +27,13 @@ Osoviz builds the three answers into chart generation:
 | -- | -- |
 | Color vision deficiency | **CVD-safe palettes**, offered only for the color vision types their published sources support |
 | Brightness contrast | **High contrast settings** (patterns, line styles, marker shapes, dark outlines, value labels) and a **contrast check** against the WCAG 3:1 guideline |
-| Graph information | **Graph summaries**: a one-sentence summary, key statistics, and a detailed value table, also attached to the chart for screen readers |
+| Graph information | **Graph summaries**: a one-sentence summary attached to the chart for screen readers, key statistics in the Description tab, and a value table for each series under More Details |
 
 The creator only enters data and chooses a chart type and the audience's color vision type. Osoviz draws the chart, and the result can be downloaded as a PNG image.
 
 ## 2. Live Site and Screenshots
 
-**Live site:** <!-- 배포 주소 -->
+**Live site:** https://csyjulia0478.github.io/OSOVIZ/
 
 ![Generate page showing a line chart of monthly library visitors for three branches](docs/images/generate-page.png)
 
@@ -72,7 +72,7 @@ The creator only enters data and chooses a chart type and the audience's color v
 - **Locally:** Clone this repository and open `index.html` through a local server, such as the VS Code **Live Server** extension. Opening the file directly (`file://`) does not work, because the pages use ES modules. An internet connection is needed to load the libraries from the CDN.
 
 ```bash
-git clone https://github.com/csyjulia0478/osoli-team-homepage.git
+git clone https://github.com/csyjulia0478/OSOVIZ.git
 ```
 
 ### 4-2. Use
@@ -94,8 +94,9 @@ For screenshots, data formats, and error messages, see the [User Guide](docs/Use
 - **Column use:** There is no column picker yet.
   - Bar and Line draw every value column as a series.
   - Pie uses the first value column (the second column).
-  - Scatter uses the first number column after the label column as X, and each other number column as a Y series.
-  - Bubble works like Scatter, but when there are three or more number columns, the last one sets the bubble size. With only X and Y, Y also sets the size.
+  - Scatter: if there are two or more number columns after the first column, the first column is treated as labels. The first of those number columns is X, and each other number column is a Y series.
+  - Scatter: if the table has only two number columns and the first column is one of them (for example, `Hours, Score`), the first column is X and the second is Y.
+  - Bubble picks X the same way. When there are two or more number columns after X, the last one sets the bubble size. With only X and Y, Y also sets the size, so Y values must be 0 or more.
 - **Palettes:** Okabe-Ito has 8 colors, Paul Tol Muted 9, and Cividis 6. Colors repeat after that.
 - **Tritanopia:** Only Okabe-Ito is offered, because the other sources do not cover tritanopia.
 - **Patterns:** High contrast patterns and marker shapes repeat after 6 series. A notice is shown on the chart.
@@ -167,10 +168,32 @@ The summary is made from the chart option itself, so the text always matches wha
 | -- | -- | -- |
 | 1 · PM, Git & Integration | 조서연 | Registered the functional and non-functional requirements as GitHub Issues and wrote the completion criteria for each feature. Set up the repository, branch rules, and PR template, reviewed and merged PRs, resolved conflicts, and deployed to GitHub Pages. Wrote `state.js` (data shared between pages) and `generate.js` (combines the chart, colors, high contrast, and summary, FR-07). Tested every combination of chart type × color vision type × high contrast and checked browser support (NFR-01). |
 | 2 · UI & Design | 강현지 | Defined the design guide (colors, fonts, spacing, buttons, inputs, cards) and three screen mockups. Defined the high contrast rules (patterns, border widths, value label sizes) and wrote `contrast.css`. Designed the caption, tooltip, and highlight, the five chart type icons, and the error messages. Checked visual accessibility (4.5:1 text contrast, text size, focus indicators). |
-| 3 · Frontend (HTML/CSS) | 김예현 | Built the markup of the three pages, `common.css`, and the Home page. Built the chart type options, color vision radios, palette dropdown, and upload area. Built the caption area with `<figcaption>` and `<details>` for "More Details", and the real-time preview (FR-13). Fixed keyboard (Tab) order and label connections after Lighthouse and axe checks. |
+| 3 · Frontend (HTML/CSS) | 김예현 | Built the markup of the three pages, `common.css`, and the Home page. Built the chart type options, color vision radios, palette dropdown, and upload area. Applied the common CSS to all pages and made the data input table responsive. |
 | 4 · Frontend (JavaScript), Charts | 양다솜 | Built the five ECharts chart types in `chartBuilder.js` (bar, line, pie, scatter, bubble) and applied the high contrast rules (patterns, borders, value labels). Added data checks and messages for each chart type, multi-series handling, and chart interaction: tooltips, highlight, and legend toggle (FR-12). |
 | 5 · Frontend (JavaScript), Data Input | 김민혜 | Built the data table in `dataInput.js` with Tabulator: adding and deleting rows and columns, renaming columns, number checks, empty cell warnings, and saving to state. Added paste with Papa Parse, CSV and Excel upload with SheetJS (FR-09), and upload error handling (empty sheet, non-number values, large files). |
 | 6 · Content & Data | 조수민 | Researched CVD-safe palettes by color vision type with sources and wrote `palettes.js`. Built color vision type selection (FR-03), palettes by type (FR-04), and the chroma.js contrast check (`colorSelect.js`, `colorCheck.js`). Wrote the chart summary and "More Details" with simple-statistics (`caption.js`, FR-10, FR-11), the sample data, and the project documents. |
+
+### Key Pull Requests and Issues
+
+| Name | Key Pull Requests | Key Issues |
+| -- | -- | -- |
+| 조서연 | [#18](https://github.com/csyjulia0478/OSOVIZ/pull/18) Shared state (`state.js`) · [#44](https://github.com/csyjulia0478/OSOVIZ/pull/44) `generate.js` · [#78](https://github.com/csyjulia0478/OSOVIZ/pull/78) Generate page layout and PNG download | [#64](https://github.com/csyjulia0478/OSOVIZ/issues/64) Generate page integration test · [#77](https://github.com/csyjulia0478/OSOVIZ/issues/77) Generate page layout |
+| 강현지 | [#24](https://github.com/csyjulia0478/OSOVIZ/pull/24) Design guide · [#30](https://github.com/csyjulia0478/OSOVIZ/pull/30) High contrast rules · [#35](https://github.com/csyjulia0478/OSOVIZ/pull/35) High contrast CSS · [#67](https://github.com/csyjulia0478/OSOVIZ/pull/67) Chart icons and error design | [#23](https://github.com/csyjulia0478/OSOVIZ/issues/23) Design guide · [#29](https://github.com/csyjulia0478/OSOVIZ/issues/29) High contrast rules |
+| 김예현 | [#16](https://github.com/csyjulia0478/OSOVIZ/pull/16) Basic page screens · [#27](https://github.com/csyjulia0478/OSOVIZ/pull/27) Common CSS for all pages · [#57](https://github.com/csyjulia0478/OSOVIZ/pull/57) Responsive data table | [#25](https://github.com/csyjulia0478/OSOVIZ/issues/25) Common CSS · [#53](https://github.com/csyjulia0478/OSOVIZ/issues/53) Responsive data table |
+| 양다솜 | [#22](https://github.com/csyjulia0478/OSOVIZ/pull/22) ECharts setup and chart option structure · [#37](https://github.com/csyjulia0478/OSOVIZ/pull/37) Five chart types · [#73](https://github.com/csyjulia0478/OSOVIZ/pull/73) Chart data checks, tooltip, highlight, legend · [#81](https://github.com/csyjulia0478/OSOVIZ/pull/81) Input and Home refactoring | [#36](https://github.com/csyjulia0478/OSOVIZ/issues/36) Five chart types · [#76](https://github.com/csyjulia0478/OSOVIZ/issues/76) Charts other than bar not drawn · [#85](https://github.com/csyjulia0478/OSOVIZ/issues/85) Duplicate error messages |
+| 김민혜 | [#28](https://github.com/csyjulia0478/OSOVIZ/pull/28) Tabulator data table, checks, saving · [#70](https://github.com/csyjulia0478/OSOVIZ/pull/70) Paste and file upload | [#26](https://github.com/csyjulia0478/OSOVIZ/issues/26) Data table and file upload |
+| 조수민 | [#39](https://github.com/csyjulia0478/OSOVIZ/pull/39) Color vision type and palettes · [#46](https://github.com/csyjulia0478/OSOVIZ/pull/46) Contrast check · [#66](https://github.com/csyjulia0478/OSOVIZ/pull/66) Chart summary · [#75](https://github.com/csyjulia0478/OSOVIZ/pull/75) More Details · [#86](https://github.com/csyjulia0478/OSOVIZ/pull/86) Project documents | [#38](https://github.com/csyjulia0478/OSOVIZ/issues/38) Color vision type and palettes · [#65](https://github.com/csyjulia0478/OSOVIZ/issues/65) Chart summary · [#74](https://github.com/csyjulia0478/OSOVIZ/issues/74) More Details |
+
+### Final Phase Roles
+
+| Name | Role |
+| -- | -- |
+| 조서연 | Code refactoring, debugging, and cleanup |
+| 양다솜 | Code refactoring, debugging, and cleanup |
+| 조수민 | Documentation (README, user guide, licenses) |
+| 김예현 | Presentation script and presenting |
+| 강현지 | Presentation slides |
+| 김민혜 | Demo video |
 
 ## 8. Documents and Contributing
 

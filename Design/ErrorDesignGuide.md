@@ -95,7 +95,7 @@ Shown below the file upload area.
 
 | Situation | Level | Message |
 | -- | -- | -- |
-| Clipboard is empty | Error | The pasted content is empty. |
+| Clipboard is empty | None | No message. The empty paste is ignored and the current table is kept. |
 | The text cannot be parsed | Error | The pasted data could not be read correctly. The current table was not changed. (+ one line per problem) |
 | Papa Parse did not load | Error | The paste reader did not load. Reload the page or type directly into the table. |
 | Pasted | Status | Pasted data was loaded. Check the table, then choose Next. |

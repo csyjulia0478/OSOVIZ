@@ -32,4 +32,4 @@ First public release.
 - Design guide, detail design guide, error design guide, high contrast guide, and palette research in `Design/`.
 - MIT License.
 
-[1.0.0]: https://github.com/csyjulia0478/osoli-team-homepage/releases/tag/v1.0.0
+[1.0.0]: https://github.com/csyjulia0478/OSOVIZ/releases/tag/v1.0.0

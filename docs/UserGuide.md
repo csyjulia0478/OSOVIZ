@@ -90,15 +90,15 @@ When you select a chart type, a short guide shows which data it needs.
 | Bar | Compare categories | Labels, then one or more number columns |
 | Line | Show change over time | Dates or ordered labels, then number columns |
 | Pie | Show parts of a whole | Labels and one number column with no negative values |
-| Scatter | Explore a relationship | Two number columns (X and Y); a label column can come first |
-| Bubble | Compare position and size | Labels, X, Y, and a size column with no negative values |
+| Scatter | Explore a relationship | Two number columns (X and Y); a label column can come first if two or more number columns follow it |
+| Bubble | Compare position and size | X and Y number columns. A label column and a size column are optional. Without a size column, Y is used as the bubble size, so Y values must be 0 or more. Size values must be 0 or more. |
 
 How columns are used:
 
 - **Bar, Line**: each number column becomes one series.
 - **Pie**: only the first value column is used.
-- **Scatter**: the first number column is X, and each other number column is a Y series.
-- **Bubble**: with three or more number columns, the last one sets the bubble size. With only X and Y, Y also sets the size.
+- **Scatter**: if two or more number columns follow the first column, the first column is treated as labels, the first of those number columns is X, and each other number column is a Y series. If the table has only two number columns and the first column is one of them (for example, `Hours, Score`), the first column is X and the second is Y.
+- **Bubble**: X is chosen the same way. When two or more number columns follow X, the last one sets the bubble size. With only X and Y, Y also sets the size, so Y values must be 0 or more.
 
 ### 3-2. Color Vision Type
 
@@ -141,7 +141,7 @@ The settings are in three tabs. You can move between tabs with the arrow keys.
 
 ![Line chart in high contrast mode with solid, dashed, and dotted lines, circle, square, and triangle markers, and value labels](images/generate-high-contrast.png)
 
-Check **Enable high contrast**. The colors stay the same, and these cues are added:
+Check **Enable high contrast**. The palette colors stay the same (only very light line colors are darkened for line charts), and these cues are added:
 
 | Chart | Added Cues |
 | -- | -- |
@@ -169,7 +169,7 @@ Check **Enable high contrast**. The colors stay the same, and these cues are add
 | Pie | Items, total, median, items above average, each slice's share |
 | Scatter, Bubble | Number of points, X and Y range, relationship (correlation), point values (and bubble size range) |
 
-The summary is also attached to the chart, so screen readers read it with the chart.
+The summary sentence is also attached to the chart, so screen readers read it with the chart. The statistics and More Details are read in the Description tab.
 
 ### 4-4. Download the Chart
 

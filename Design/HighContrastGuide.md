@@ -5,7 +5,7 @@
 When the user turns on high contrast mode (Generate page → **High contrast** tab), the chart gets **extra visual cues** on top of the palette they selected.
 Some people cannot tell two colors apart even in a CVD-safe palette, so patterns, line styles, marker shapes, and numbers are added. This is **High Contrast Mode**.
 
-- **The palette never changes.** The colors come from the CVD-safe palette the user chose.
+- **The palette does not change.** The colors come from the CVD-safe palette the user chose. The one exception is a very light line color in a line chart, which is darkened to at least 4.5:1 against white (see 3-1). The markers keep the palette color.
 - High contrast only adds patterns, bold outlines, value labels, and bigger text on top of it.
 - The chart area always has a **white background (#FFFFFF) with dark ink (#111111)**, in both modes. Patterns are drawn in #111111 or #FFFFFF depending on the fill color.
 - The chart styles are set in `js/chartBuilder.js`. `css/contrast.css` only keeps the chart area white with dark ink, and does not change the rest of the page.

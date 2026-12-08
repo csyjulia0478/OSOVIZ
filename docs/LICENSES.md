@@ -8,7 +8,7 @@ This document lists the open source libraries Osoviz uses and the sources of its
 
 | Library | Version | Loaded In / Used By | Purpose | License | Source |
 | -- | -- | -- | -- | -- | -- |
-| Apache ECharts | 5.6.0 | `index.html`, `generate.html` / `js/generate.js`, `js/homeExamples.js` | Draws the charts, tooltips, legend, and PNG download | Apache-2.0 | https://github.com/apache/echarts |
+| Apache ECharts | 5.6.0 | `index.html`, `generate.html` / `js/generate.js`, `js/homeExamples.js` | Draws the charts, tooltips, legend, and PNG download | Apache-2.0 (includes d3.js code under BSD-3-Clause) | https://github.com/apache/echarts |
 | Tabulator | 6.3.0 | `input.html` / `js/dataInput.js` | Editable data table | MIT | https://github.com/olifolkerd/tabulator |
 | Papa Parse | 5.4.1 | `input.html` / `js/dataInput.js` | Reads pasted spreadsheet data | MIT | https://github.com/mholt/PapaParse |
 | SheetJS Community Edition | 0.20.3 | `input.html` / `js/dataInput.js` | Reads uploaded CSV and Excel files | Apache-2.0 | https://git.sheetjs.com/sheetjs/sheetjs |
@@ -30,13 +30,15 @@ CDN addresses:
 
 ```
 Apache ECharts
-Copyright The Apache Software Foundation
+Copyright 2017-2024 The Apache Software Foundation
 
 This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 ```
 
 The full NOTICE file is in the ECharts repository.
+
+ECharts includes some code from [d3.js](https://github.com/d3/d3) under the BSD-3-Clause license (tree, treemap, and graph layouts and number utilities). See the ECharts 5.6.0 license file for d3: https://github.com/apache/echarts/blob/5.6.0/licenses/LICENSE-d3
 
 ### SheetJS Community Edition (Apache-2.0)
 
